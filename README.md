@@ -29,7 +29,7 @@ mvn spring-boot:run
 
 - API: http://localhost:8080/api/...
 - Swagger UI: http://localhost:8080/swagger-ui.html
-- SQLite file: `backend/data/takenote.db` (created automatically)
+- SQLite file: `backend/data/takenote.db` (the `data/` folder is created automatically on startup)
 - Sample data loads on first empty start (3 subjects, notes, flashcards, 1 quiz)
 
 ### 2. Frontend
