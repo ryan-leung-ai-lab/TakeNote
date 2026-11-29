@@ -1,0 +1,26 @@
+# Activate with: --spring.profiles.active=postgres
+# Example connection (uncomment and fill in):
+#
+# spring:
+#   datasource:
+#     url: jdbc:postgresql://localhost:5432/takenote
+#     username: takenote
+#     password: your_password_here
+#     driver-class-name: org.postgresql.Driver
+#   jpa:
+#     database-platform: org.hibernate.dialect.PostgreSQLDialect
+#     hibernate:
+#       ddl-auto: update
+#     show-sql: false
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/takenote
+    username: takenote
+    password: change_me
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false

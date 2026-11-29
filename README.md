@@ -1,0 +1,113 @@
+# TakeNote
+
+Notion + Anki hybrid study notes app: subjects, markdown notes, spaced flashcards, and quizzes.
+
+Monorepo layout:
+
+```
+TakeNote/
+├── backend/     Spring Boot 3 + JPA REST API
+├── frontend/    Vue 3 + Vite + TypeScript + Pinia
+├── README.md
+└── .gitignore
+```
+
+## Prerequisites
+
+- **Java 17+** (tested with Java 21)
+- **Maven 3.8+**
+- **Node.js 18+** and npm
+
+## Quick start
+
+### 1. Backend (SQLite by default)
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+- API: http://localhost:8080/api/...
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- SQLite file: `backend/data/takenote.db` (created automatically)
+- Sample data loads on first empty start (3 subjects, notes, flashcards, 1 quiz)
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- App: http://localhost:5173
+- Vite proxies `/api` → `http://localhost:8080`
+
+## Database profiles
+
+Default profile is `sqlite` (`application.yml`).
+
+| Profile    | Activate                                      | Config file                   |
+|------------|-----------------------------------------------|-------------------------------|
+| `sqlite`   | (default) or `--spring.profiles.active=sqlite`| `application-sqlite.yml`      |
+| `postgres` | `--spring.profiles.active=postgres`           | `application-postgres.yml`    |
+| `mysql`    | `--spring.profiles.active=mysql`              | `application-mysql.yml`       |
+
+Examples:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+```
+
+Edit username/password/URL in the profile YAML before switching away from SQLite. No secrets are committed; placeholders use `change_me`.
+
+## Key API routes
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET/POST | `/api/subjects` | List (paginated) / create |
+| GET | `/api/subjects/dashboard` | Subjects + note/card counts + last activity |
+| GET/PUT/DELETE | `/api/subjects/{id}` | Read / update / delete |
+| GET/POST | `/api/notes` | List (optional `subjectId`, `favorite`) / create |
+| GET/PUT/DELETE | `/api/notes/{id}` | Read / update / delete |
+| PATCH | `/api/notes/{id}/favorite` | Toggle favorite |
+| GET/POST | `/api/flashcards` | List / create |
+| GET | `/api/flashcards/review` | Due cards (`subjectId` optional) |
+| POST | `/api/flashcards/{id}/review` | Body `{ "known": true\|false }` |
+| GET/POST | `/api/quizzes` | List / create |
+| GET | `/api/quizzes/{id}` | Quiz with questions |
+| POST | `/api/quizzes/{id}/attempt` | Grade answers |
+| GET | `/api/search?q=` | Search notes + flashcards |
+
+Pagination: Spring Data params `page`, `size`, `sort` on list endpoints.
+
+## Frontend pages
+
+- **Dashboard** — subjects with counts & last activity
+- **Subjects** — CRUD + color picker
+- **Notes** — list, favorites, markdown editor/preview, tags
+- **Flashcards** — create/list
+- **Review** — front → reveal → know / don’t know
+- **Quizzes** — take quiz + score
+- **Search** — global note/card search
+- **Dark / light** toggle in the sidebar
+
+## Build / verify
+
+```bash
+# Backend
+cd backend && mvn -q -DskipTests package
+
+# Frontend
+cd frontend && npm install && npm run build
+```
+
+## CORS
+
+Backend allows Vue dev origins `http://localhost:5173` and `http://127.0.0.1:5173` (see `takenote.cors.allowed-origins` in `application.yml`).
+
+## Stack
+
+- Backend: Spring Boot 3.2, Java 17+, JPA, Validation, springdoc OpenAPI, SQLite / Postgres / MySQL drivers
+- Frontend: Vue 3, Vite, TypeScript, Pinia, Vue Router, Axios, marked
