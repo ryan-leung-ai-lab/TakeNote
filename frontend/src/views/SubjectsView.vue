@@ -180,9 +180,25 @@ async function remove(id: number) {
                 <p class="muted small">{{ s.noteCount }} notes · {{ s.flashcardCount }} cards</p>
               </div>
             </div>
-            <div class="btn-row">
-              <button class="btn btn-ghost" type="button" @click="startEdit(s.id)">Edit</button>
-              <button class="btn btn-danger" type="button" @click="remove(s.id)">Delete</button>
+            <div class="btn-row item-actions">
+              <button
+                class="btn btn-ghost icon-btn"
+                type="button"
+                aria-label="Edit"
+                title="Edit"
+                @click="startEdit(s.id)"
+              >
+                <span aria-hidden="true">✎</span>
+              </button>
+              <button
+                class="btn btn-danger icon-btn"
+                type="button"
+                aria-label="Delete"
+                title="Delete"
+                @click="remove(s.id)"
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
             </div>
           </article>
         </div>
@@ -232,6 +248,22 @@ async function remove(id: number) {
 .small {
   font-size: 0.85rem;
   margin-top: 0.28rem;
+}
+
+.item-actions {
+  flex-shrink: 0;
+  gap: 0.35rem;
+}
+
+.item-actions .icon-btn {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1rem;
+  line-height: 1;
+  border-radius: 8px;
 }
 
 .color-row {
