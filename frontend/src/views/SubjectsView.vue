@@ -124,7 +124,6 @@ async function remove(id: number) {
     <header class="page-header">
       <div>
         <h1>Subjects</h1>
-        <p>Organize study areas with a name, icon, and color.</p>
       </div>
     </header>
 
