@@ -12,20 +12,33 @@ const editingId = ref<number | null>(null)
 
 const form = reactive({
   name: '',
-  description: '',
-  color: '#2A6F97',
+  /** Kept only to preserve existing values on edit (field removed from UI). */
+  description: '' as string | undefined,
+  color: '#0284C7',
   icon: 'book',
 })
 
-const colors = ['#2A6F97', '#1F7A55', '#D0892C', '#C0392B', '#3D5A80', '#5B8C5A', '#8B5E3C']
+/** 50 distinct hex swatches for subject colors. */
+const colors = [
+  '#0F172A', '#1E293B', '#334155', '#475569', '#64748B',
+  '#0C4A6E', '#075985', '#0284C7', '#0EA5E9', '#38BDF8',
+  '#164E63', '#155E75', '#0E7490', '#06B6D4', '#22D3EE',
+  '#134E4A', '#115E59', '#0F766E', '#14B8A6', '#2DD4BF',
+  '#14532D', '#166534', '#15803D', '#16A34A', '#22C55E',
+  '#365314', '#3F6212', '#4D7C0F', '#65A30D', '#84CC16',
+  '#713F12', '#854D0E', '#A16207', '#CA8A04', '#EAB308',
+  '#7C2D12', '#9A3412', '#C2410C', '#EA580C', '#F97316',
+  '#7F1D1D', '#991B1B', '#B91C1C', '#DC2626', '#EF4444',
+  '#831843', '#9D174D', '#BE185D', '#4C1D95', '#7C3AED',
+]
 
 onMounted(() => subjects.fetchAll())
 
 function resetForm() {
   editingId.value = null
   form.name = ''
-  form.description = ''
-  form.color = '#2A6F97'
+  form.description = undefined
+  form.color = '#0284C7'
   form.icon = 'book'
 }
 
@@ -34,7 +47,7 @@ function startEdit(id: number) {
   if (!s) return
   editingId.value = id
   form.name = s.name
-  form.description = s.description || ''
+  form.description = s.description || undefined
   form.color = s.color
   form.icon = s.icon || 'book'
 }
@@ -47,7 +60,7 @@ async function submit() {
   try {
     const body = {
       name: form.name.trim(),
-      description: form.description.trim() || undefined,
+      description: form.description?.trim() || undefined,
       color: form.color,
       icon: form.icon,
     }
@@ -77,7 +90,7 @@ async function remove(id: number) {
     <header class="page-header">
       <div>
         <h1>Subjects</h1>
-        <p>Organize study areas with a color and short description.</p>
+        <p>Organize study areas with a name, icon, and color.</p>
       </div>
     </header>
 
@@ -89,26 +102,25 @@ async function remove(id: number) {
           <input id="name" v-model="form.name" maxlength="120" required />
         </div>
         <div class="field">
-          <label for="desc">Description</label>
-          <textarea id="desc" v-model="form.description" rows="3" maxlength="1000" />
-        </div>
-        <div class="field">
           <label for="icon">Icon key</label>
           <input id="icon" v-model="form.icon" maxlength="64" placeholder="book" />
         </div>
         <div class="field">
           <label>Color</label>
-          <div class="color-row">
+          <div class="color-row" role="listbox" aria-label="Subject color">
             <button
               v-for="c in colors"
               :key="c"
               type="button"
               class="swatch"
-              :class="{ selected: form.color === c }"
+              role="option"
+              :aria-label="c"
+              :aria-selected="form.color.toLowerCase() === c.toLowerCase()"
+              :class="{ selected: form.color.toLowerCase() === c.toLowerCase() }"
               :style="{ background: c }"
               @click="form.color = c"
             />
-            <input v-model="form.color" type="color" class="color-input" />
+            <input v-model="form.color" type="color" class="color-input" aria-label="Custom color" />
           </div>
         </div>
         <div class="btn-row">
@@ -189,18 +201,19 @@ async function remove(id: number) {
 }
 
 .color-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.4rem;
   align-items: center;
 }
 
 .swatch {
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 7px;
   border: 2px solid transparent;
   cursor: pointer;
+  padding: 0;
 }
 
 .swatch.selected {
@@ -209,11 +222,13 @@ async function remove(id: number) {
 }
 
 .color-input {
-  width: 2.2rem;
-  height: 2rem;
+  width: 100%;
+  min-height: 1.7rem;
+  aspect-ratio: 1;
   padding: 0;
   border: none;
   background: transparent;
+  grid-column: span 1;
 }
 
 @media (max-width: 800px) {
