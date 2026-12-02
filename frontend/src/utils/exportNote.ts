@@ -2,6 +2,9 @@ import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import { renderMarkdown } from './markdown'
 
+/** Capture DPI multiplier for crisp PDF raster (2–3×; 3≈216dpi on A4 pt mapping). */
+const PDF_CAPTURE_SCALE = 3
+
 function safeFilename(title: string, ext: string): string {
   const base = (title || 'note')
     .trim()
@@ -60,65 +63,96 @@ function buildExportHost(title: string, content: string): HTMLDivElement {
   const host = document.createElement('div')
   host.setAttribute('data-takenote-pdf-export', '1')
   host.setAttribute('aria-hidden', 'true')
-  // Must be opacity 1 and in-flow for html2canvas; previous blank PDFs used opacity ~0.
+  // Must be opacity 1 and paintable for html2canvas.
   host.style.cssText = [
     'position:fixed',
     'left:0',
     'top:0',
     'width:794px',
-    'padding:36px 40px',
+    'padding:40px 44px',
     'box-sizing:border-box',
     'background:#ffffff',
     'color:#152033',
-    'font-family:Figtree,Segoe UI,sans-serif',
-    'font-size:15px',
-    'line-height:1.55',
+    "font-family:'Figtree','Segoe UI',sans-serif",
+    'font-size:16px',
+    'font-weight:400',
+    'line-height:1.6',
+    'letter-spacing:0.01em',
     'z-index:2147483000',
     'pointer-events:none',
     'opacity:1',
     'overflow:visible',
+    '-webkit-font-smoothing:antialiased',
+    '-moz-osx-font-smoothing:grayscale',
+    'text-rendering:geometricPrecision',
+    'font-synthesis:none',
   ].join(';')
 
   const style = document.createElement('style')
   style.textContent = `
+    [data-takenote-pdf-export] * {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: geometricPrecision;
+    }
     [data-takenote-pdf-export] h1.export-title {
-      font-family: Syne, Avenir Next, sans-serif;
-      font-size: 28px;
+      font-family: 'Syne', 'Avenir Next', sans-serif;
+      font-size: 30px;
       font-weight: 800;
       letter-spacing: -0.03em;
-      margin: 0 0 16px;
+      line-height: 1.2;
+      margin: 0 0 18px;
+      color: #152033;
+    }
+    [data-takenote-pdf-export] .markdown-body {
+      font-family: 'Figtree', 'Segoe UI', sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
       color: #152033;
     }
     [data-takenote-pdf-export] .markdown-body h1,
     [data-takenote-pdf-export] .markdown-body h2,
     [data-takenote-pdf-export] .markdown-body h3 {
-      font-family: Syne, Avenir Next, sans-serif;
+      font-family: 'Syne', 'Avenir Next', sans-serif;
       letter-spacing: -0.02em;
-      margin: 1rem 0 0.5rem;
+      line-height: 1.25;
+      margin: 1.05rem 0 0.55rem;
       color: #152033;
     }
+    [data-takenote-pdf-export] .markdown-body h1 { font-size: 1.55em; }
+    [data-takenote-pdf-export] .markdown-body h2 { font-size: 1.28em; }
+    [data-takenote-pdf-export] .markdown-body h3 { font-size: 1.12em; }
     [data-takenote-pdf-export] .markdown-body p,
     [data-takenote-pdf-export] .markdown-body ul,
-    [data-takenote-pdf-export] .markdown-body ol { margin: 0.55rem 0; }
+    [data-takenote-pdf-export] .markdown-body ol { margin: 0.6rem 0; }
     [data-takenote-pdf-export] .markdown-body code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
       background: rgba(42, 111, 151, 0.1);
       padding: 0.1rem 0.35rem;
       border-radius: 6px;
-      font-size: 0.9em;
+      font-size: 0.92em;
     }
     [data-takenote-pdf-export] .markdown-body pre {
       background: #f3f6fb;
       border: 1px solid rgba(21, 32, 51, 0.1);
       border-radius: 10px;
-      padding: 0.9rem;
+      padding: 0.95rem;
       overflow: auto;
     }
-    [data-takenote-pdf-export] .markdown-body .katex { font-size: 1.15em; }
+    /* Keep KaTeX sharp: slightly larger + avoid transform blur */
+    [data-takenote-pdf-export] .markdown-body .katex {
+      font-size: 1.22em;
+      text-rendering: geometricPrecision;
+    }
     [data-takenote-pdf-export] .markdown-body .katex-display {
-      margin: 1em 0;
+      margin: 1.1em 0;
       overflow: visible;
-      padding: 0.35rem 0;
+      padding: 0.4rem 0;
+    }
+    [data-takenote-pdf-export] .markdown-body .katex *,
+    [data-takenote-pdf-export] .markdown-body .katex-display * {
+      transform: none !important;
+      -webkit-font-smoothing: antialiased;
     }
     [data-takenote-pdf-export] .markdown-body img {
       max-width: 100%;
@@ -140,7 +174,7 @@ function buildExportHost(title: string, content: string): HTMLDivElement {
   return host
 }
 
-async function waitForPaint(host: HTMLElement) {
+async function waitForExportFonts(host: HTMLElement) {
   if (document.fonts?.ready) {
     try {
       await document.fonts.ready
@@ -148,14 +182,51 @@ async function waitForPaint(host: HTMLElement) {
       /* ignore */
     }
   }
-  // Double rAF + short settle so KaTeX layout/fonts paint before capture
+  // Warm UI + KaTeX faces so glyphs are not fallback/blurry at capture time
+  if (document.fonts?.load) {
+    const loads = [
+      "700 30px 'Syne'",
+      "800 30px 'Syne'",
+      "400 16px 'Figtree'",
+      "600 16px 'Figtree'",
+      '400 18px KaTeX_Main',
+      '400 18px KaTeX_Math',
+      '400 18px KaTeX_Size1',
+      '400 18px KaTeX_Size2',
+      '400 18px KaTeX_AMS',
+    ].map((spec) => document.fonts.load(spec).catch(() => [] as FontFace[]))
+    await Promise.all(loads)
+  }
   await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
-  await new Promise((r) => setTimeout(r, 200))
-  // Force layout
+  await new Promise((r) => setTimeout(r, 280))
   void host.offsetHeight
 }
 
-/** Slice a tall canvas into A4 pages inside a jsPDF document. */
+function captureOptions(host: HTMLElement) {
+  return {
+    scale: PDF_CAPTURE_SCALE,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: '#ffffff',
+    logging: false,
+    imageTimeout: 8000,
+    // Improves glyph edges in html2canvas rasterization (supported at runtime)
+    letterRendering: true,
+    windowWidth: Math.max(794, host.scrollWidth),
+    windowHeight: Math.max(host.scrollHeight, 100),
+    onclone: (_doc: Document, el: HTMLElement) => {
+      el.style.opacity = '1'
+      el.style.transform = 'none'
+      el.style.left = '0'
+      el.style.top = '0'
+      el.style.setProperty('-webkit-font-smoothing', 'antialiased')
+      el.style.setProperty('-moz-osx-font-smoothing', 'grayscale')
+      el.style.setProperty('text-rendering', 'geometricPrecision')
+    },
+  } as Parameters<typeof html2canvas>[1]
+}
+
+/** Slice a tall canvas into A4 pages inside a jsPDF document (lossless PNG pages). */
 function canvasToPdf(canvas: HTMLCanvasElement): jsPDF {
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' })
   const pageWidth = pdf.internal.pageSize.getWidth()
@@ -176,12 +247,15 @@ function canvasToPdf(canvas: HTMLCanvasElement): jsPDF {
     pageCanvas.height = sliceHeight
     const ctx = pageCanvas.getContext('2d')
     if (!ctx) throw new Error('Could not create PDF canvas context')
+    // 1:1 slice copy — disable smoothing so we do not re-blur the hi-DPI capture
+    ctx.imageSmoothingEnabled = false
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height)
     ctx.drawImage(canvas, 0, y, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight)
+    // PNG keeps anti-aliased edges from the 3× capture; SLOW zlib-compresses the stream
     const data = pageCanvas.toDataURL('image/png')
     const drawHeight = sliceHeight * ratio
-    pdf.addImage(data, 'PNG', margin, margin, contentWidth, drawHeight, undefined, 'FAST')
+    pdf.addImage(data, 'PNG', margin, margin, contentWidth, drawHeight, undefined, 'SLOW')
     y += sliceHeight
     page += 1
   }
@@ -190,7 +264,7 @@ function canvasToPdf(canvas: HTMLCanvasElement): jsPDF {
 
 /**
  * Export note as PDF with KaTeX-rendered math (same pipeline as live preview).
- * Captures painted HTML → canvas → multi-page PDF images (not raw TeX text).
+ * High-DPI html2canvas capture → multi-page PNG in jsPDF.
  */
 export async function exportPdf(title: string, content: string): Promise<void> {
   const heading = String(title ?? '').trim() || 'Untitled'
@@ -198,25 +272,9 @@ export async function exportPdf(title: string, content: string): Promise<void> {
   document.body.appendChild(host)
 
   try {
-    await waitForPaint(host)
+    await waitForExportFonts(host)
 
-    // Sanity: KaTeX should have produced .katex nodes when math is present
-    const canvas = await html2canvas(host, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      imageTimeout: 5000,
-      windowWidth: Math.max(794, host.scrollWidth),
-      windowHeight: Math.max(host.scrollHeight, 100),
-      onclone: (_doc, el) => {
-        el.style.opacity = '1'
-        el.style.transform = 'none'
-        el.style.left = '0'
-        el.style.top = '0'
-      },
-    })
+    const canvas = await html2canvas(host, captureOptions(host))
 
     if (canvas.width < 10 || canvas.height < 10) {
       throw new Error('PDF capture produced an empty canvas')
@@ -239,16 +297,8 @@ export async function buildPdfBlob(title: string, content: string): Promise<Blob
   const host = buildExportHost(heading, content)
   document.body.appendChild(host)
   try {
-    await waitForPaint(host)
-    const canvas = await html2canvas(host, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      windowWidth: Math.max(794, host.scrollWidth),
-      windowHeight: Math.max(host.scrollHeight, 100),
-    })
+    await waitForExportFonts(host)
+    const canvas = await html2canvas(host, captureOptions(host))
     return canvasToPdf(canvas).output('blob')
   } finally {
     host.remove()
