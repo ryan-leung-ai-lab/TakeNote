@@ -131,9 +131,14 @@ async function remove(id: number) {
           <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
         </select>
       </div>
-      <label class="check">
-        <input v-model="favoritesOnly" type="checkbox" />
-        Favorites only
+      <label
+        class="check fav-filter"
+        :class="{ active: favoritesOnly }"
+        aria-label="Favorites only"
+        title="Favorites only"
+      >
+        <input v-model="favoritesOnly" type="checkbox" class="visually-hidden" />
+        <span class="fav-filter-icon" aria-hidden="true">{{ favoritesOnly ? '★' : '☆' }}</span>
       </label>
     </div>
 
@@ -182,7 +187,19 @@ async function remove(id: number) {
                 aria-label="Open"
                 title="Open"
               >
-                <span aria-hidden="true">↗</span>
+                <svg
+                  class="action-icon"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 2.5L17.5 8H14zM8 12h8v1.5H8zm0 3.5h8V17H8zm0-7h3V10H8z"
+                  />
+                </svg>
               </RouterLink>
               <button
                 class="btn btn-danger icon-btn"
@@ -216,6 +233,41 @@ async function remove(id: number) {
   padding-bottom: 0.6rem;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.fav-filter {
+  cursor: pointer;
+  padding: 0.45rem;
+  margin-bottom: 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fav-filter:hover,
+.fav-filter.active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--accent-soft);
+}
+
+.fav-filter-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .groups {
@@ -316,6 +368,10 @@ async function remove(id: number) {
   font-size: 1rem;
   line-height: 1;
   border-radius: 8px;
+}
+
+.action-icon {
+  display: block;
 }
 
 @media (max-width: 1000px) {
