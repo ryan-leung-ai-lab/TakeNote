@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Optional;
 
 @Component
@@ -213,8 +214,10 @@ public class SampleDataLoader implements CommandLineRunner {
     /** Assign sequential sortOrder when notes still share the default 0. */
     private void ensureSortOrders() {
         for (Subject subject : subjectRepository.findAll()) {
-            var notes = noteRepository.findBySubjectId(subject.getId(), org.springframework.data.domain.Pageable.unpaged())
-                    .getContent();
+            // Page.getContent() may be unmodifiable — copy before sort
+            var notes = new ArrayList<>(
+                    noteRepository.findBySubjectId(subject.getId(), org.springframework.data.domain.Pageable.unpaged())
+                            .getContent());
             if (notes.size() <= 1) continue;
             boolean allZero = notes.stream().allMatch(n -> n.getSortOrder() == 0);
             if (!allZero) continue;
