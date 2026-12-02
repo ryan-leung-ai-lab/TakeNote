@@ -7,6 +7,12 @@ const router = createRouter({
     { path: '/subjects', name: 'subjects', component: () => import('@/views/SubjectsView.vue') },
     { path: '/notes', name: 'notes', component: () => import('@/views/NotesView.vue') },
     { path: '/notes/new', name: 'note-new', component: () => import('@/views/NoteEditorView.vue') },
+    {
+      path: '/notes/subject/:subjectId',
+      name: 'notes-subject',
+      component: () => import('@/views/NotesView.vue'),
+      props: true,
+    },
     { path: '/notes/:id', name: 'note-edit', component: () => import('@/views/NoteEditorView.vue'), props: true },
     { path: '/flashcards', name: 'flashcards', component: () => import('@/views/FlashcardsView.vue') },
     { path: '/review', name: 'review', component: () => import('@/views/ReviewView.vue') },

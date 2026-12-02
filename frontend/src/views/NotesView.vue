@@ -9,24 +9,45 @@ import { useNotesStore } from '@/stores/notes'
 import { useSubjectsStore } from '@/stores/subjects'
 import { useToastStore } from '@/stores/toast'
 
+const props = defineProps<{ subjectId?: string }>()
+
 const notes = useNotesStore()
 const subjects = useSubjectsStore()
 const toast = useToastStore()
 const route = useRoute()
 const router = useRouter()
 
+const isSubjectPage = computed(() => route.name === 'notes-subject')
+
 const subjectId = ref<number | undefined>(
-  route.query.subjectId ? Number(route.query.subjectId) : undefined,
+  props.subjectId
+    ? Number(props.subjectId)
+    : route.query.subjectId
+      ? Number(route.query.subjectId)
+      : undefined,
 )
-const favoritesOnly = ref(false)
+const favoritesOnly = ref(route.query.favorite === '1' || route.query.favorite === 'true')
 const dragNoteId = ref<number | null>(null)
 const dragSubjectId = ref<number | null>(null)
 const dropTargetId = ref<number | null>(null)
 
+const activeSubject = computed(() => {
+  if (!subjectId.value) return null
+  return subjects.items.find((s) => s.id === subjectId.value) ?? null
+})
+
 const subjectName = computed(() => {
   if (!subjectId.value) return null
-  return subjects.items.find((s) => s.id === subjectId.value)?.name ?? null
+  return (
+    activeSubject.value?.name ||
+    notes.items.find((n) => n.subjectId === subjectId.value)?.subjectName ||
+    `Subject ${subjectId.value}`
+  )
 })
+
+const newNoteTo = computed(() =>
+  subjectId.value ? { path: '/notes/new', query: { subjectId: String(subjectId.value) } } : '/notes/new',
+)
 
 interface NoteGroup {
   subjectId: number
@@ -91,15 +112,53 @@ async function load() {
   })
 }
 
+function sameQuery(a: Record<string, string>, b: Record<string, unknown>) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  for (const key of keys) {
+    const left = a[key]
+    const right = b[key] == null || b[key] === '' ? undefined : String(b[key])
+    if (left !== right) return false
+  }
+  return true
+}
+
+function syncRoute() {
+  const q: Record<string, string> = {}
+  if (favoritesOnly.value) q.favorite = '1'
+
+  if (subjectId.value) {
+    const onPage =
+      isSubjectPage.value && String(route.params.subjectId) === String(subjectId.value)
+    if (onPage && sameQuery(q, route.query as Record<string, unknown>)) return
+    const target = {
+      name: 'notes-subject' as const,
+      params: { subjectId: String(subjectId.value) },
+      query: q,
+    }
+    if (onPage || isSubjectPage.value) router.replace(target)
+    else router.push(target)
+  } else if (isSubjectPage.value) {
+    router.push({ name: 'notes', query: q })
+  } else if (!sameQuery(q, route.query as Record<string, unknown>)) {
+    router.replace({ name: 'notes', query: q })
+  }
+}
+
 onMounted(async () => {
   await subjects.fetchAll()
   await load()
 })
 
+watch(
+  () => props.subjectId,
+  (id) => {
+    const next = id ? Number(id) : undefined
+    if (subjectId.value !== next) subjectId.value = next
+  },
+)
+
 watch([subjectId, favoritesOnly], () => {
-  const q: Record<string, string> = {}
-  if (subjectId.value) q.subjectId = String(subjectId.value)
-  router.replace({ query: q })
+  syncRoute()
   load()
 })
 
@@ -212,10 +271,29 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
 <template>
   <section>
     <header class="page-header">
-      <div>
-        <h1>Notes</h1>
+      <div class="header-title">
+        <template v-if="isSubjectPage">
+          <p class="crumb">
+            <RouterLink to="/notes">Notes</RouterLink>
+            <span aria-hidden="true"> / </span>
+            <span>{{ subjectName }}</span>
+          </p>
+          <h1 class="subject-page-title">
+            <span
+              v-if="activeSubject"
+              class="subject-dot large"
+              :style="{ background: activeSubject.color }"
+              aria-hidden="true"
+            />
+            {{ subjectName }}
+          </h1>
+        </template>
+        <h1 v-else>Notes</h1>
       </div>
-      <RouterLink class="btn" to="/notes/new">New note</RouterLink>
+      <div class="btn-row">
+        <RouterLink v-if="isSubjectPage" class="btn btn-ghost" to="/notes">All subjects</RouterLink>
+        <RouterLink class="btn" :to="newNoteTo">New note</RouterLink>
+      </div>
     </header>
 
     <div class="filters panel">
@@ -243,18 +321,26 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
       title="No notes found"
       hint="Write a note or adjust filters."
     >
-      <RouterLink class="btn" to="/notes/new">Create note</RouterLink>
+      <RouterLink class="btn" :to="newNoteTo">Create note</RouterLink>
     </EmptyState>
 
     <div v-else class="groups">
       <section v-for="group in noteGroups" :key="group.subjectId" class="subject-group">
-        <header class="group-heading">
+        <header v-if="!isSubjectPage" class="group-heading">
           <span class="subject-dot" :style="{ background: group.color }" aria-hidden="true" />
-          <h2>{{ group.name }}</h2>
+          <RouterLink
+            class="subject-link"
+            :to="{ name: 'notes-subject', params: { subjectId: String(group.subjectId) } }"
+          >
+            <h2>{{ group.name }}</h2>
+          </RouterLink>
           <span class="muted count">
             {{ group.notes.length }} topic{{ group.notes.length === 1 ? '' : 's' }}
           </span>
         </header>
+        <p v-else class="subject-page-count muted">
+          {{ group.notes.length }} topic{{ group.notes.length === 1 ? '' : 's' }}
+        </p>
 
         <div class="panel topic-panel">
           <article
@@ -385,6 +471,46 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
   border: 0;
 }
 
+.header-title {
+  min-width: 0;
+}
+
+.crumb {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.crumb a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.crumb a:hover {
+  text-decoration: underline;
+}
+
+.subject-page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.subject-dot.large {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.subject-page-count {
+  margin: 0 0 0.65rem;
+  padding: 0 0.15rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
 .groups {
   display: flex;
   flex-direction: column;
@@ -404,7 +530,24 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
   padding: 0 0.15rem;
 }
 
+.subject-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.subject-link:hover h2,
+.subject-link:focus-visible h2 {
+  color: var(--accent);
+}
+
+.subject-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .group-heading h2 {
+  margin: 0;
   font-size: 1.3rem;
   letter-spacing: -0.03em;
 }
