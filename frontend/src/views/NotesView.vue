@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage } from '@/api/client'
+import type { Note } from '@/types'
 import { useNotesStore } from '@/stores/notes'
 import { useSubjectsStore } from '@/stores/subjects'
 import { useToastStore } from '@/stores/toast'
@@ -22,6 +23,54 @@ const favoritesOnly = ref(false)
 const subjectName = computed(() => {
   if (!subjectId.value) return null
   return subjects.items.find((s) => s.id === subjectId.value)?.name ?? null
+})
+
+interface NoteGroup {
+  subjectId: number
+  name: string
+  color: string
+  notes: Note[]
+}
+
+/** Group notes under subject headings; respect subject filter order from Subjects list. */
+const noteGroups = computed<NoteGroup[]>(() => {
+  const bySubject = new Map<number, Note[]>()
+  for (const n of notes.items) {
+    const list = bySubject.get(n.subjectId) ?? []
+    list.push(n)
+    bySubject.set(n.subjectId, list)
+  }
+
+  const groups: NoteGroup[] = []
+  const seen = new Set<number>()
+
+  const pushGroup = (id: number, name: string, color: string) => {
+    const list = bySubject.get(id)
+    if (!list?.length) return
+    list.sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))
+    groups.push({ subjectId: id, name, color, notes: list })
+    seen.add(id)
+  }
+
+  if (subjectId.value) {
+    const s = subjects.items.find((x) => x.id === subjectId.value)
+    const sample = bySubject.get(subjectId.value)?.[0]
+    pushGroup(
+      subjectId.value,
+      s?.name || sample?.subjectName || subjectName.value || `Subject ${subjectId.value}`,
+      s?.color || '#2A6F97',
+    )
+    return groups
+  }
+
+  for (const s of subjects.items) {
+    pushGroup(s.id, s.name, s.color)
+  }
+  for (const [id, list] of bySubject) {
+    if (seen.has(id)) continue
+    pushGroup(id, list[0]?.subjectName || `Subject ${id}`, '#2A6F97')
+  }
+  return groups
 })
 
 async function load() {
@@ -67,8 +116,8 @@ async function remove(id: number) {
       <div>
         <h1>Notes</h1>
         <p>
-          Markdown notes
-          <span v-if="subjectName"> for {{ subjectName }}</span>.
+          Markdown notes grouped by subject
+          <span v-if="subjectName"> — {{ subjectName }}</span>.
         </p>
       </div>
       <RouterLink class="btn" to="/notes/new">New note</RouterLink>
@@ -97,28 +146,35 @@ async function remove(id: number) {
       <RouterLink class="btn" to="/notes/new">Create note</RouterLink>
     </EmptyState>
 
-    <div v-else class="note-list">
-      <article v-for="n in notes.items" :key="n.id" class="panel note-row">
-        <div>
-          <RouterLink :to="`/notes/${n.id}`">
-            <h3>{{ n.title }}</h3>
-          </RouterLink>
-          <p class="muted meta">
-            {{ n.subjectName || 'Subject ' + n.subjectId }} ·
-            updated {{ new Date(n.updatedAt).toLocaleString() }}
-          </p>
-          <div class="tags">
-            <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
-          </div>
+    <div v-else class="groups">
+      <section v-for="group in noteGroups" :key="group.subjectId" class="subject-group">
+        <header class="group-heading">
+          <span class="subject-dot" :style="{ background: group.color }" aria-hidden="true" />
+          <h2>{{ group.name }}</h2>
+          <span class="muted count">{{ group.notes.length }} note{{ group.notes.length === 1 ? '' : 's' }}</span>
+        </header>
+
+        <div class="note-list">
+          <article v-for="n in group.notes" :key="n.id" class="panel note-row">
+            <div>
+              <RouterLink :to="`/notes/${n.id}`">
+                <h3>{{ n.title }}</h3>
+              </RouterLink>
+              <p class="muted meta">Updated {{ new Date(n.updatedAt).toLocaleString() }}</p>
+              <div v-if="n.tags.length" class="tags">
+                <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-soft" type="button" @click="toggleFav(n.id)">
+                {{ n.isFavorite ? '★ Favorited' : '☆ Favorite' }}
+              </button>
+              <RouterLink class="btn btn-ghost" :to="`/notes/${n.id}`">Open</RouterLink>
+              <button class="btn btn-danger" type="button" @click="remove(n.id)">Delete</button>
+            </div>
+          </article>
         </div>
-        <div class="btn-row">
-          <button class="btn btn-soft" type="button" @click="toggleFav(n.id)">
-            {{ n.isFavorite ? '★ Favorited' : '☆ Favorite' }}
-          </button>
-          <RouterLink class="btn btn-ghost" :to="`/notes/${n.id}`">Open</RouterLink>
-          <button class="btn btn-danger" type="button" @click="remove(n.id)">Delete</button>
-        </div>
-      </article>
+      </section>
     </div>
   </section>
 </template>
@@ -140,10 +196,39 @@ async function remove(id: number) {
   font-weight: 500;
 }
 
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.subject-group {
+  animation: rise 0.4s ease both;
+}
+
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+  padding: 0 0.15rem;
+}
+
+.group-heading h2 {
+  font-size: 1.28rem;
+  letter-spacing: -0.03em;
+}
+
+.group-heading .count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-left: 0.15rem;
+}
+
 .note-list {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
 .note-row {
@@ -151,7 +236,6 @@ async function remove(id: number) {
   justify-content: space-between;
   gap: 1.1rem;
   align-items: center;
-  animation: rise 0.4s ease both;
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
@@ -161,12 +245,12 @@ async function remove(id: number) {
 }
 
 .note-row h3 {
-  font-size: 1.12rem;
+  font-size: 1.08rem;
 }
 
 .meta {
   font-size: 0.85rem;
-  margin: 0.3rem 0 0.55rem;
+  margin: 0.3rem 0 0.45rem;
 }
 
 .tags {
