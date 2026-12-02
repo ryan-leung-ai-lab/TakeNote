@@ -18,11 +18,11 @@ export const useNotesStore = defineStore('notes', () => {
     }
   }
 
-  async function fetchList(params?: { subjectId?: number; favorite?: boolean }) {
+  async function fetchList(params?: { subjectId?: number; themeId?: number; favorite?: boolean }) {
     loading.value = true
     error.value = null
     try {
-      const page = await notesApi.list({ ...params, page: 0, size: 100 })
+      const page = await notesApi.list({ ...params, page: 0, size: 200 })
       items.value = page.content
     } catch (e) {
       error.value = getErrorMessage(e)
@@ -77,8 +77,8 @@ export const useNotesStore = defineStore('notes', () => {
     return note
   }
 
-  async function reorder(subjectId: number, orderedIds: number[]) {
-    const updated = await notesApi.reorder({ subjectId, orderedIds })
+  async function reorder(themeId: number, orderedIds: number[]) {
+    const updated = await notesApi.reorder({ themeId, orderedIds })
     upsertMany(updated)
     return updated
   }

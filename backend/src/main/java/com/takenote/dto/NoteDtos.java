@@ -12,8 +12,10 @@ public final class NoteDtos {
 
     private NoteDtos() {}
 
+    /** Topic create/update. Prefer themeId; subjectId kept for backward-compatible clients. */
     public record NoteRequest(
-            @NotNull Long subjectId,
+            Long subjectId,
+            Long themeId,
             @NotBlank @Size(max = 255) String title,
             @NotBlank String content,
             List<String> tags,
@@ -26,6 +28,8 @@ public final class NoteDtos {
             Long id,
             Long subjectId,
             String subjectName,
+            Long themeId,
+            String themeName,
             String title,
             String content,
             List<String> tags,
@@ -39,6 +43,8 @@ public final class NoteDtos {
     public record NoteSummary(
             Long id,
             Long subjectId,
+            Long themeId,
+            String themeName,
             String title,
             List<String> tags,
             boolean isFavorite,
@@ -48,7 +54,7 @@ public final class NoteDtos {
     ) {}
 
     public record ReorderRequest(
-            @NotNull Long subjectId,
+            @NotNull Long themeId,
             @NotEmpty List<Long> orderedIds
     ) {}
 }

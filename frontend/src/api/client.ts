@@ -13,6 +13,8 @@ import type {
   SearchResult,
   Subject,
   SubjectRequest,
+  Theme,
+  ThemeRequest,
 } from '@/types'
 
 const api = axios.create({
@@ -53,9 +55,26 @@ export interface AttachmentResponse {
   url: string
 }
 
+export const themesApi = {
+  list: (subjectId?: number) =>
+    api
+      .get<Theme[]>('/themes', { params: subjectId != null ? { subjectId } : undefined })
+      .then((r) => r.data),
+  get: (id: number) => api.get<Theme>(`/themes/${id}`).then((r) => r.data),
+  create: (body: ThemeRequest) => api.post<Theme>('/themes', body).then((r) => r.data),
+  update: (id: number, body: ThemeRequest) =>
+    api.put<Theme>(`/themes/${id}`, body).then((r) => r.data),
+  remove: (id: number) => api.delete(`/themes/${id}`),
+}
+
 export const notesApi = {
-  list: (params?: { subjectId?: number; favorite?: boolean; page?: number; size?: number }) =>
-    api.get<PageResponse<Note>>('/notes', { params }).then((r) => r.data),
+  list: (params?: {
+    subjectId?: number
+    themeId?: number
+    favorite?: boolean
+    page?: number
+    size?: number
+  }) => api.get<PageResponse<Note>>('/notes', { params }).then((r) => r.data),
   get: (id: number) => api.get<Note>(`/notes/${id}`).then((r) => r.data),
   create: (body: NoteRequest) => api.post<Note>('/notes', body).then((r) => r.data),
   update: (id: number, body: NoteRequest) => api.put<Note>(`/notes/${id}`, body).then((r) => r.data),

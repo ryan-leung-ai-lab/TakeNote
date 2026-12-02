@@ -4,9 +4,11 @@ import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage } from '@/api/client'
 import { useSubjectsStore } from '@/stores/subjects'
+import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
 
 const subjects = useSubjectsStore()
+const themes = useThemesStore()
 const toast = useToastStore()
 const editingId = ref<number | null>(null)
 
@@ -66,7 +68,41 @@ const colors = [
   '#312E81', '#4338CA', '#6366F1', '#818CF8',
 ]
 
-onMounted(() => subjects.fetchAll())
+const themeForm = reactive({
+  subjectId: undefined as number | undefined,
+  name: '',
+})
+
+onMounted(async () => {
+  await subjects.fetchAll()
+  await themes.fetchAll()
+  themeForm.subjectId = subjects.items[0]?.id
+})
+
+async function submitTheme() {
+  if (!themeForm.subjectId || !themeForm.name.trim()) {
+    toast.error('Subject and theme name are required')
+    return
+  }
+  try {
+    await themes.create({
+      subjectId: themeForm.subjectId,
+      name: themeForm.name.trim(),
+    })
+    themeForm.name = ''
+  } catch (e) {
+    toast.error(getErrorMessage(e))
+  }
+}
+
+async function removeTheme(id: number) {
+  if (!confirm('Delete this theme? It must have no topics.')) return
+  try {
+    await themes.remove(id)
+  } catch (e) {
+    toast.error(getErrorMessage(e))
+  }
+}
 
 function resetForm() {
   editingId.value = null
@@ -128,6 +164,7 @@ async function remove(id: number) {
     </header>
 
     <div class="layout">
+      <div class="side-forms">
       <form class="panel" @submit.prevent="submit">
         <h2>{{ editingId ? 'Edit subject' : 'New subject' }}</h2>
         <div class="field">
@@ -164,6 +201,25 @@ async function remove(id: number) {
         </div>
       </form>
 
+      <form class="panel" @submit.prevent="submitTheme">
+        <h2>New theme</h2>
+        <p class="muted theme-hint">Themes sit under a subject (e.g. Physics → Force).</p>
+        <div class="field">
+          <label for="theme-subject">Subject</label>
+          <select id="theme-subject" v-model="themeForm.subjectId" required>
+            <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="theme-name">Theme name</label>
+          <input id="theme-name" v-model="themeForm.name" maxlength="120" required />
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="submit">Create theme</button>
+        </div>
+      </form>
+      </div>
+
       <div>
         <LoadingBlock v-if="subjects.loading" />
         <EmptyState
@@ -177,7 +233,22 @@ async function remove(id: number) {
               <span class="subject-dot" :style="{ background: s.color }" />
               <div>
                 <h3>{{ s.name }}</h3>
-                <p class="muted small">{{ s.noteCount }} notes · {{ s.flashcardCount }} cards</p>
+                <p class="muted small">{{ s.noteCount }} topics · {{ s.flashcardCount }} cards</p>
+                <ul v-if="themes.forSubject(s.id).length" class="theme-list">
+                  <li v-for="t in themes.forSubject(s.id)" :key="t.id">
+                    <span>{{ t.name }}</span>
+                    <span class="muted">{{ t.topicCount }}</span>
+                    <button
+                      class="btn btn-ghost icon-btn"
+                      type="button"
+                      aria-label="Delete theme"
+                      title="Delete theme"
+                      @click="removeTheme(t.id)"
+                    >
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  </li>
+                </ul>
               </div>
             </div>
             <div class="btn-row item-actions">
@@ -215,9 +286,47 @@ async function remove(id: number) {
   align-items: start;
 }
 
-.layout > .panel h2 {
-  margin-bottom: 1rem;
+.side-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.layout .panel h2 {
+  margin-bottom: 0.85rem;
   font-size: 1.2rem;
+}
+
+.theme-hint {
+  margin: -0.35rem 0 0.85rem;
+  font-size: 0.86rem;
+}
+
+.theme-list {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.theme-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.theme-list .icon-btn {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.85rem;
 }
 
 .list {

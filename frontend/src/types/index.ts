@@ -28,10 +28,33 @@ export interface SubjectRequest {
   icon?: string
 }
 
+/** Mid-level unit: Subject → Theme → Topic */
+export interface Theme {
+  id: number
+  subjectId: number
+  subjectName?: string
+  name: string
+  description?: string
+  sortOrder: number
+  topicCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ThemeRequest {
+  subjectId: number
+  name: string
+  description?: string
+  sortOrder?: number
+}
+
+/** Topic (API still uses /notes) */
 export interface Note {
   id: number
   subjectId: number
   subjectName?: string
+  themeId: number
+  themeName?: string
   title: string
   content: string
   tags: string[]
@@ -45,6 +68,8 @@ export interface Note {
 export interface NoteSummary {
   id: number
   subjectId: number
+  themeId?: number
+  themeName?: string
   title: string
   tags: string[]
   isFavorite: boolean
@@ -54,7 +79,8 @@ export interface NoteSummary {
 }
 
 export interface NoteRequest {
-  subjectId: number
+  subjectId?: number
+  themeId: number
   title: string
   content: string
   tags?: string[]
@@ -64,7 +90,7 @@ export interface NoteRequest {
 }
 
 export interface NoteReorderRequest {
-  subjectId: number
+  themeId: number
   orderedIds: number[]
 }
 

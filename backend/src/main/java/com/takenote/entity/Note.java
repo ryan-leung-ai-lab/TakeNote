@@ -10,9 +10,14 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
+/**
+ * Leaf study unit (Topic) under Subject → Theme → Topic.
+ * Persisted as {@code notes} for compatibility; UI calls these Topics.
+ */
 @Entity
 @Table(name = "notes", indexes = {
         @Index(name = "idx_note_subject", columnList = "subject_id"),
+        @Index(name = "idx_note_theme", columnList = "theme_id"),
         @Index(name = "idx_note_favorite", columnList = "is_favorite"),
         @Index(name = "idx_note_pinned", columnList = "is_pinned"),
         @Index(name = "idx_note_title", columnList = "title")
@@ -33,6 +38,12 @@ public class Note {
     @JoinColumn(name = "subject_id", nullable = false)
     private Subject subject;
 
+    /** Theme this topic belongs to (Subject → Theme → Topic). */
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "theme_id", nullable = false)
+    private Theme theme;
+
     @NotBlank
     @Size(max = 255)
     @Column(nullable = false, length = 255)
@@ -50,12 +61,12 @@ public class Note {
     @Builder.Default
     private boolean isFavorite = false;
 
-    /** Pinned topics float to the top within a subject (separate from favorite). */
+    /** Pinned topics float to the top within a theme (separate from favorite). */
     @Column(name = "is_pinned", nullable = false)
     @Builder.Default
     private boolean pinned = false;
 
-    /** Manual order within a subject (lower = earlier). */
+    /** Manual order within a theme (lower = earlier). */
     @Column(name = "sort_order", nullable = false)
     @Builder.Default
     private int sortOrder = 0;

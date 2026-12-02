@@ -16,7 +16,7 @@ const shortcutsOpen = ref(false)
 const links = [
   { to: '/', label: 'Dashboard', icon: '⌂' },
   { to: '/subjects', label: 'Subjects', icon: '◈' },
-  { to: '/notes', label: 'Notes', icon: '✎' },
+  { to: '/notes', label: 'Topics', icon: '✎' },
   { to: '/flashcards', label: 'Flashcards', icon: '▦' },
   { to: '/review', label: 'Review', icon: '↻' },
   { to: '/quizzes', label: 'Quizzes', icon: '▣' },

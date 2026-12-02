@@ -5,10 +5,12 @@ import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage, notesApi } from '@/api/client'
 import type { Note } from '@/types'
 import { useSubjectsStore } from '@/stores/subjects'
+import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
 import { exportBatchPdf } from '@/utils/exportNote'
 
 const subjects = useSubjectsStore()
+const themes = useThemesStore()
 const toast = useToastStore()
 
 const loading = ref(false)
@@ -17,11 +19,17 @@ const notes = ref<Note[]>([])
 const filterSubjectId = ref<number | undefined>(undefined)
 const poolIds = ref<number[]>([])
 
+interface ThemeBrowseGroup {
+  themeId: number
+  name: string
+  notes: Note[]
+}
+
 interface NoteGroup {
   subjectId: number
   name: string
   color: string
-  notes: Note[]
+  themes: ThemeBrowseGroup[]
 }
 
 const noteById = computed(() => {
@@ -39,27 +47,44 @@ const availableGroups = computed<NoteGroup[]>(() => {
     ? notes.value.filter((n) => n.subjectId === filterSubjectId.value)
     : notes.value
 
-  const bySubject = new Map<number, Note[]>()
+  const byTheme = new Map<number, Note[]>()
   for (const n of filtered) {
-    const list = bySubject.get(n.subjectId) ?? []
+    const list = byTheme.get(n.themeId) ?? []
     list.push(n)
-    bySubject.set(n.subjectId, list)
+    byTheme.set(n.themeId, list)
+  }
+
+  const buildThemes = (subjectId: number): ThemeBrowseGroup[] => {
+    const rows: ThemeBrowseGroup[] = []
+    const seen = new Set<number>()
+    for (const t of themes.forSubject(subjectId)) {
+      const list = byTheme.get(t.id)
+      if (!list?.length) continue
+      list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
+      rows.push({ themeId: t.id, name: t.name, notes: list })
+      seen.add(t.id)
+    }
+    for (const [tid, list] of byTheme) {
+      if (seen.has(tid) || !list.length || list[0].subjectId !== subjectId) continue
+      list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
+      rows.push({ themeId: tid, name: list[0].themeName || `Theme ${tid}`, notes: list })
+    }
+    return rows
   }
 
   const groups: NoteGroup[] = []
   const push = (id: number, name: string, color: string) => {
-    const list = bySubject.get(id)
-    if (!list?.length) return
-    list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
-    groups.push({ subjectId: id, name, color, notes: list })
+    const themeRows = buildThemes(id)
+    if (!themeRows.length) return
+    groups.push({ subjectId: id, name, color, themes: themeRows })
   }
 
   for (const s of subjects.items) {
     push(s.id, s.name, s.color)
   }
-  for (const [id, list] of bySubject) {
-    if (groups.some((g) => g.subjectId === id)) continue
-    push(id, list[0]?.subjectName || `Subject ${id}`, '#2A6F97')
+  for (const n of filtered) {
+    if (groups.some((g) => g.subjectId === n.subjectId)) continue
+    push(n.subjectId, n.subjectName || `Subject ${n.subjectId}`, '#2A6F97')
   }
   return groups
 })
@@ -82,9 +107,17 @@ function togglePool(id: number) {
   else addToPool(id)
 }
 
+function addTheme(theme: ThemeBrowseGroup) {
+  const next = new Set(poolIds.value)
+  for (const n of theme.notes) next.add(n.id)
+  poolIds.value = [...next]
+}
+
 function addGroup(group: NoteGroup) {
   const next = new Set(poolIds.value)
-  for (const n of group.notes) next.add(n.id)
+  for (const theme of group.themes) {
+    for (const n of theme.notes) next.add(n.id)
+  }
   poolIds.value = [...next]
 }
 
@@ -144,7 +177,7 @@ async function exportPool() {
 }
 
 onMounted(async () => {
-  await subjects.fetchAll()
+  await Promise.all([subjects.fetchAll(), themes.fetchAll()])
   await loadNotes()
 })
 </script>
@@ -187,13 +220,13 @@ onMounted(async () => {
       <section class="panel browse">
         <header class="pane-head">
           <h2>Topics</h2>
-          <p class="muted">Select notes from any subject</p>
+          <p class="muted">Subject → Theme → Topic</p>
         </header>
 
         <EmptyState
           v-if="!availableGroups.length"
           title="No topics found"
-          hint="Create notes first, then add them to the export pool."
+          hint="Create topics first, then add them to the export pool."
         />
 
         <div v-else class="groups">
@@ -201,23 +234,31 @@ onMounted(async () => {
             <header class="group-head">
               <span class="subject-dot" :style="{ background: group.color }" aria-hidden="true" />
               <h3>{{ group.name }}</h3>
-              <span class="muted count">{{ group.notes.length }}</span>
               <button class="btn btn-ghost btn-sm" type="button" @click="addGroup(group)">
                 Add all
               </button>
             </header>
-            <ul class="topic-list">
-              <li v-for="n in group.notes" :key="n.id">
-                <label class="topic-row">
-                  <input
-                    type="checkbox"
-                    :checked="isInPool(n.id)"
-                    @change="togglePool(n.id)"
-                  />
-                  <span class="topic-title">{{ n.title }}</span>
-                </label>
-              </li>
-            </ul>
+            <div v-for="theme in group.themes" :key="theme.themeId" class="theme-block">
+              <header class="theme-head">
+                <h4>{{ theme.name }}</h4>
+                <span class="muted count">{{ theme.notes.length }}</span>
+                <button class="btn btn-ghost btn-sm" type="button" @click="addTheme(theme)">
+                  Add theme
+                </button>
+              </header>
+              <ul class="topic-list">
+                <li v-for="n in theme.notes" :key="n.id">
+                  <label class="topic-row">
+                    <input
+                      type="checkbox"
+                      :checked="isInPool(n.id)"
+                      @change="togglePool(n.id)"
+                    />
+                    <span class="topic-title">{{ n.title }}</span>
+                  </label>
+                </li>
+              </ul>
+            </div>
           </article>
         </div>
       </section>
@@ -240,7 +281,10 @@ onMounted(async () => {
               <span class="pool-index">{{ index + 1 }}</span>
               <div>
                 <p class="pool-title">{{ n.title }}</p>
-                <p class="muted small">{{ n.subjectName || 'Subject' }}</p>
+                <p class="muted small">
+                  {{ n.subjectName || 'Subject' }}
+                  <template v-if="n.themeName"> · {{ n.themeName }}</template>
+                </p>
               </div>
             </div>
             <div class="btn-row pool-actions">
@@ -340,6 +384,24 @@ onMounted(async () => {
   font-size: 1.02rem;
 }
 
+.theme-block {
+  margin: 0.55rem 0 0.85rem;
+}
+
+.theme-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  margin-bottom: 0.35rem;
+}
+
+.theme-head h4 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.theme-head .count,
 .group-head .count {
   font-size: 0.8rem;
   font-weight: 650;

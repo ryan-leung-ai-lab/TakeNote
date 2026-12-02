@@ -6,6 +6,7 @@ import { attachmentsApi, getErrorMessage } from '@/api/client'
 import { isModKey, useKeydown } from '@/composables/useKeyboardShortcuts'
 import { useNotesStore } from '@/stores/notes'
 import { useSubjectsStore } from '@/stores/subjects'
+import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
 import { exportMarkdown, exportPdf } from '@/utils/exportNote'
 import { renderMarkdown } from '@/utils/markdown'
@@ -13,6 +14,7 @@ import { renderMarkdown } from '@/utils/markdown'
 const props = defineProps<{ id?: string }>()
 const notes = useNotesStore()
 const subjects = useSubjectsStore()
+const themes = useThemesStore()
 const toast = useToastStore()
 const router = useRouter()
 const route = useRoute()
@@ -29,6 +31,7 @@ const previewVisible = ref(true)
 
 const form = reactive({
   subjectId: undefined as number | undefined,
+  themeId: undefined as number | undefined,
   title: '',
   content: '',
   tags: '',
@@ -37,16 +40,42 @@ const form = reactive({
 
 const isNew = computed(() => !props.id && route.name === 'note-new')
 const previewHtml = computed(() => renderMarkdown(form.content))
+const subjectThemes = computed(() =>
+  form.subjectId ? themes.forSubject(form.subjectId) : themes.items,
+)
+
+function pickDefaultTheme(subjectKey?: number) {
+  if (!subjectKey) return undefined
+  const list = themes.forSubject(subjectKey)
+  const qTheme = route.query.themeId ? Number(route.query.themeId) : undefined
+  if (qTheme && list.some((t) => t.id === qTheme)) return qTheme
+  return list[0]?.id
+}
+
+watch(
+  () => form.subjectId,
+  (sid) => {
+    if (!sid) {
+      form.themeId = undefined
+      return
+    }
+    const list = themes.forSubject(sid)
+    if (!form.themeId || !list.some((t) => t.id === form.themeId)) {
+      form.themeId = list[0]?.id
+    }
+  },
+)
 
 async function load() {
   loaded.value = false
-  await subjects.fetchAll()
+  await Promise.all([subjects.fetchAll(), themes.fetchAll()])
   if (isNew.value) {
     const qSubject = route.query.subjectId ? Number(route.query.subjectId) : undefined
     form.subjectId = qSubject || subjects.items[0]?.id
+    form.themeId = pickDefaultTheme(form.subjectId)
     form.title = ''
     form.content =
-      '# New note\n\nStart writing…\n\nInline math: $E=mc^2$\n\nBlock math:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n'
+      '# New topic\n\nStart writing…\n\nInline math: $E=mc^2$\n\nBlock math:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n'
     form.tags = ''
     form.isFavorite = false
     loaded.value = true
@@ -58,6 +87,7 @@ async function load() {
     return
   }
   form.subjectId = note.subjectId
+  form.themeId = note.themeId
   form.title = note.title
   form.content = note.content
   form.tags = note.tags.join(', ')
@@ -163,8 +193,8 @@ function onPreviewScroll() {
 }
 
 async function save() {
-  if (!form.subjectId || !form.title.trim() || !form.content.trim()) {
-    toast.error('Subject, title, and content are required')
+  if (!form.subjectId || !form.themeId || !form.title.trim() || !form.content.trim()) {
+    toast.error('Subject, theme, title, and content are required')
     return
   }
   saving.value = true
@@ -175,6 +205,7 @@ async function save() {
       .filter(Boolean)
     const body = {
       subjectId: form.subjectId,
+      themeId: form.themeId,
       title: form.title.trim(),
       content: form.content,
       tags,
@@ -231,8 +262,8 @@ async function downloadPdf() {
   <section>
     <header class="page-header">
       <div>
-        <h1>{{ isNew ? 'New note' : 'Edit note' }}</h1>
-        <p>Split Markdown editor with live preview, images, LaTeX, and export.</p>
+        <h1>{{ isNew ? 'New topic' : 'Edit topic' }}</h1>
+        <p>Subject → Theme → Topic. Markdown with live preview, images, LaTeX, and export.</p>
       </div>
       <div class="btn-row">
         <button class="btn btn-soft" type="button" :disabled="uploading" @click="fileInput?.click()">
@@ -271,7 +302,13 @@ async function downloadPdf() {
           </select>
         </div>
         <div class="field">
-          <label for="title">Title</label>
+          <label for="theme">Theme</label>
+          <select id="theme" v-model="form.themeId" required>
+            <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="title">Topic title</label>
           <input id="title" v-model="form.title" maxlength="255" required />
         </div>
         <div class="field">

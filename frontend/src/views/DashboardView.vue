@@ -28,11 +28,11 @@ function formatActivity(iso?: string) {
     <header class="page-header">
       <div>
         <h1>Dashboard</h1>
-        <p>Your subjects at a glance — notes, flashcards, and recent study activity.</p>
+        <p>Subject → Theme → Topic at a glance, with flashcards and recent activity.</p>
       </div>
       <div class="btn-row">
         <RouterLink class="btn" to="/review">Start review</RouterLink>
-        <RouterLink class="btn btn-soft" to="/notes/new">New note</RouterLink>
+        <RouterLink class="btn btn-soft" to="/notes/new">New topic</RouterLink>
       </div>
     </header>
 
@@ -41,7 +41,7 @@ function formatActivity(iso?: string) {
         <p class="brand-line">TakeNote</p>
         <h2>Capture ideas. Train recall.</h2>
         <p class="muted">
-          A spacious workspace for subjects, markdown notes, spaced flashcards, and quick quizzes.
+          A spacious workspace for subjects, themes, topics, spaced flashcards, and quick quizzes.
         </p>
       </div>
       <div class="stat-inline" aria-label="Workspace totals">
@@ -51,7 +51,7 @@ function formatActivity(iso?: string) {
         </div>
         <div>
           <strong>{{ totals.notes }}</strong>
-          <span>notes</span>
+          <span>topics</span>
         </div>
         <div>
           <strong>{{ totals.cards }}</strong>
@@ -64,7 +64,7 @@ function formatActivity(iso?: string) {
     <EmptyState
       v-else-if="!subjects.items.length"
       title="No subjects yet"
-      hint="Create a subject to start organizing notes and cards."
+      hint="Create a subject, then themes and topics."
     >
       <RouterLink class="btn" to="/subjects">Manage subjects</RouterLink>
     </EmptyState>
@@ -83,7 +83,7 @@ function formatActivity(iso?: string) {
         </div>
         <p class="muted clamp">{{ s.description || 'No description' }}</p>
         <div class="tile-meta">
-          <span>{{ s.noteCount }} notes</span>
+          <span>{{ s.noteCount }} topics</span>
           <span>{{ s.flashcardCount }} cards</span>
           <span>Active {{ formatActivity(s.lastActivityAt) }}</span>
         </div>

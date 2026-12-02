@@ -9,6 +9,7 @@ import com.takenote.repository.FlashcardRepository;
 import com.takenote.repository.NoteRepository;
 import com.takenote.repository.QuizRepository;
 import com.takenote.repository.SubjectRepository;
+import com.takenote.repository.ThemeRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,17 +25,20 @@ import java.util.stream.Stream;
 public class SubjectService {
 
     private final SubjectRepository subjectRepository;
+    private final ThemeRepository themeRepository;
     private final NoteRepository noteRepository;
     private final FlashcardRepository flashcardRepository;
     private final QuizRepository quizRepository;
     private final EntityMapper mapper;
 
     public SubjectService(SubjectRepository subjectRepository,
+                          ThemeRepository themeRepository,
                           NoteRepository noteRepository,
                           FlashcardRepository flashcardRepository,
                           QuizRepository quizRepository,
                           EntityMapper mapper) {
         this.subjectRepository = subjectRepository;
+        this.themeRepository = themeRepository;
         this.noteRepository = noteRepository;
         this.flashcardRepository = flashcardRepository;
         this.quizRepository = quizRepository;
@@ -94,6 +98,8 @@ public class SubjectService {
                 .forEach(flashcardRepository::delete);
         noteRepository.findBySubjectId(id, org.springframework.data.domain.Pageable.unpaged())
                 .forEach(noteRepository::delete);
+        themeRepository.findBySubjectIdOrderBySortOrderAscNameAsc(id)
+                .forEach(themeRepository::delete);
         subjectRepository.delete(subject);
     }
 

@@ -7,12 +7,14 @@ import { getErrorMessage } from '@/api/client'
 import type { Note } from '@/types'
 import { useNotesStore } from '@/stores/notes'
 import { useSubjectsStore } from '@/stores/subjects'
+import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
 
 const props = defineProps<{ subjectId?: string }>()
 
 const notes = useNotesStore()
 const subjects = useSubjectsStore()
+const themes = useThemesStore()
 const toast = useToastStore()
 const route = useRoute()
 const router = useRouter()
@@ -28,7 +30,7 @@ const subjectId = ref<number | undefined>(
 )
 const favoritesOnly = ref(route.query.favorite === '1' || route.query.favorite === 'true')
 const dragNoteId = ref<number | null>(null)
-const dragSubjectId = ref<number | null>(null)
+const dragThemeId = ref<number | null>(null)
 const dropTargetId = ref<number | null>(null)
 
 const activeSubject = computed(() => {
@@ -49,15 +51,22 @@ const newNoteTo = computed(() =>
   subjectId.value ? { path: '/notes/new', query: { subjectId: String(subjectId.value) } } : '/notes/new',
 )
 
-interface NoteGroup {
-  subjectId: number
+interface ThemeGroup {
+  themeId: number
   name: string
-  color: string
   notes: Note[]
 }
 
+interface SubjectGroup {
+  subjectId: number
+  name: string
+  color: string
+  themes: ThemeGroup[]
+  topicCount: number
+}
+
 const PAGE_SIZE = 10
-/** 1-based page index per subject group. */
+/** 1-based page index per theme group. */
 const groupPage = reactive<Record<number, number>>({})
 
 function compareTopics(a: Note, b: Note) {
@@ -72,23 +81,23 @@ function totalPages(count: number) {
   return Math.max(1, Math.ceil(count / PAGE_SIZE))
 }
 
-function pageFor(subjectKey: number) {
-  return groupPage[subjectKey] ?? 1
+function pageFor(themeKey: number) {
+  return groupPage[themeKey] ?? 1
 }
 
-function setPage(subjectKey: number, page: number, noteCount: number) {
+function setPage(themeKey: number, page: number, noteCount: number) {
   const clamped = Math.min(Math.max(1, page), totalPages(noteCount))
-  groupPage[subjectKey] = clamped
+  groupPage[themeKey] = clamped
 }
 
 function pageNumbers(noteCount: number) {
   return Array.from({ length: totalPages(noteCount) }, (_, i) => i + 1)
 }
 
-function pagedNotes(group: NoteGroup) {
-  const page = Math.min(pageFor(group.subjectId), totalPages(group.notes.length))
+function pagedNotes(theme: ThemeGroup) {
+  const page = Math.min(pageFor(theme.themeId), totalPages(theme.notes.length))
   const start = (page - 1) * PAGE_SIZE
-  return group.notes.slice(start, start + PAGE_SIZE)
+  return theme.notes.slice(start, start + PAGE_SIZE)
 }
 
 function resetGroupPages() {
@@ -97,43 +106,74 @@ function resetGroupPages() {
   }
 }
 
-/** Group notes under subject headings; pinned first, then sortOrder. */
-const noteGroups = computed<NoteGroup[]>(() => {
-  const bySubject = new Map<number, Note[]>()
+/** Subject → Theme → Topic hierarchy. */
+const subjectGroups = computed<SubjectGroup[]>(() => {
+  const byTheme = new Map<number, Note[]>()
   for (const n of notes.items) {
-    const list = bySubject.get(n.subjectId) ?? []
+    const tid = n.themeId
+    const list = byTheme.get(tid) ?? []
     list.push(n)
-    bySubject.set(n.subjectId, list)
+    byTheme.set(tid, list)
   }
 
-  const groups: NoteGroup[] = []
-  const seen = new Set<number>()
+  const buildThemesForSubject = (sid: number): ThemeGroup[] => {
+    const themeRows = themes.forSubject(sid)
+    const groups: ThemeGroup[] = []
+    const seen = new Set<number>()
 
-  const pushGroup = (id: number, name: string, color: string) => {
-    const list = bySubject.get(id)
-    if (!list?.length) return
-    list.sort(compareTopics)
-    groups.push({ subjectId: id, name, color, notes: list })
-    seen.add(id)
+    for (const t of themeRows) {
+      const list = byTheme.get(t.id)
+      if (!list?.length) continue
+      list.sort(compareTopics)
+      groups.push({ themeId: t.id, name: t.name, notes: list })
+      seen.add(t.id)
+    }
+
+    for (const [tid, list] of byTheme) {
+      if (seen.has(tid)) continue
+      if (!list.length || list[0].subjectId !== sid) continue
+      list.sort(compareTopics)
+      groups.push({
+        themeId: tid,
+        name: list[0].themeName || `Theme ${tid}`,
+        notes: list,
+      })
+    }
+    return groups
+  }
+
+  const groups: SubjectGroup[] = []
+  const pushSubject = (sid: number, name: string, color: string) => {
+    const themeGroups = buildThemesForSubject(sid)
+    if (!themeGroups.length) return
+    groups.push({
+      subjectId: sid,
+      name,
+      color,
+      themes: themeGroups,
+      topicCount: themeGroups.reduce((sum, t) => sum + t.notes.length, 0),
+    })
   }
 
   if (subjectId.value) {
     const s = subjects.items.find((x) => x.id === subjectId.value)
-    const sample = bySubject.get(subjectId.value)?.[0]
-    pushGroup(
+    pushSubject(
       subjectId.value,
-      s?.name || sample?.subjectName || subjectName.value || `Subject ${subjectId.value}`,
+      s?.name || subjectName.value || `Subject ${subjectId.value}`,
       s?.color || '#2A6F97',
     )
     return groups
   }
 
+  const seen = new Set<number>()
   for (const s of subjects.items) {
-    pushGroup(s.id, s.name, s.color)
+    pushSubject(s.id, s.name, s.color)
+    seen.add(s.id)
   }
-  for (const [id, list] of bySubject) {
-    if (seen.has(id)) continue
-    pushGroup(id, list[0]?.subjectName || `Subject ${id}`, '#2A6F97')
+  for (const n of notes.items) {
+    if (seen.has(n.subjectId)) continue
+    pushSubject(n.subjectId, n.subjectName || `Subject ${n.subjectId}`, '#2A6F97')
+    seen.add(n.subjectId)
   }
   return groups
 })
@@ -178,7 +218,7 @@ function syncRoute() {
 }
 
 onMounted(async () => {
-  await subjects.fetchAll()
+  await Promise.all([subjects.fetchAll(), themes.fetchAll()])
   await load()
 })
 
@@ -196,11 +236,11 @@ watch([subjectId, favoritesOnly], () => {
   load()
 })
 
-watch(noteGroups, (groups) => {
-  for (const group of groups) {
-    const total = totalPages(group.notes.length)
-    if (pageFor(group.subjectId) > total) {
-      groupPage[group.subjectId] = total
+watch(subjectGroups, (groups) => {
+  for (const subject of groups) {
+    for (const theme of subject.themes) {
+      const total = totalPages(theme.notes.length)
+      if (pageFor(theme.themeId) > total) groupPage[theme.themeId] = total
     }
   }
 })
@@ -222,7 +262,7 @@ async function togglePin(id: number) {
 }
 
 async function remove(id: number) {
-  if (!confirm('Delete this note?')) return
+  if (!confirm('Delete this topic?')) return
   try {
     await notes.remove(id)
   } catch (e) {
@@ -256,35 +296,35 @@ function onDragHandlePointer(e: Event) {
 function onDragStart(e: DragEvent, note: Note) {
   e.stopPropagation()
   dragNoteId.value = note.id
-  dragSubjectId.value = note.subjectId
+  dragThemeId.value = note.themeId
   e.dataTransfer?.setData('text/plain', String(note.id))
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 
 function onDragEnd() {
   dragNoteId.value = null
-  dragSubjectId.value = null
+  dragThemeId.value = null
   dropTargetId.value = null
 }
 
 function onDragOver(e: DragEvent, note: Note) {
-  if (dragSubjectId.value !== note.subjectId || dragNoteId.value == null) return
+  if (dragThemeId.value !== note.themeId || dragNoteId.value == null) return
   e.preventDefault()
   e.stopPropagation()
   dropTargetId.value = note.id
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
 }
 
-async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
+async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   e.preventDefault()
   e.stopPropagation()
   const fromId = dragNoteId.value
-  if (fromId == null || dragSubjectId.value !== group.subjectId || fromId === target.id) {
+  if (fromId == null || dragThemeId.value !== theme.themeId || fromId === target.id) {
     onDragEnd()
     return
   }
 
-  const ordered = group.notes.map((n) => n.id)
+  const ordered = theme.notes.map((n) => n.id)
   const fromIndex = ordered.indexOf(fromId)
   const toIndex = ordered.indexOf(target.id)
   if (fromIndex < 0 || toIndex < 0) {
@@ -294,14 +334,13 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
   ordered.splice(fromIndex, 1)
   ordered.splice(toIndex, 0, fromId)
 
-  // Optimistic local sortOrder so UI updates immediately
   ordered.forEach((id, index) => {
     const note = notes.items.find((n) => n.id === id)
     if (note) note.sortOrder = index * 10
   })
 
   try {
-    await notes.reorder(group.subjectId, ordered)
+    await notes.reorder(theme.themeId, ordered)
   } catch (err) {
     toast.error(getErrorMessage(err))
     await load()
@@ -317,7 +356,7 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
       <div class="header-title">
         <template v-if="isSubjectPage">
           <p class="crumb">
-            <RouterLink to="/notes">Notes</RouterLink>
+            <RouterLink to="/notes">Topics</RouterLink>
             <span aria-hidden="true"> / </span>
             <span>{{ subjectName }}</span>
           </p>
@@ -331,11 +370,11 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
             {{ subjectName }}
           </h1>
         </template>
-        <h1 v-else>Notes</h1>
+        <h1 v-else>Topics</h1>
       </div>
       <div class="btn-row">
         <RouterLink v-if="isSubjectPage" class="btn btn-ghost" to="/notes">All subjects</RouterLink>
-        <RouterLink class="btn" :to="newNoteTo">New note</RouterLink>
+        <RouterLink class="btn" :to="newNoteTo">New topic</RouterLink>
       </div>
     </header>
 
@@ -358,124 +397,133 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
       </label>
     </div>
 
-    <LoadingBlock v-if="notes.loading" />
+    <LoadingBlock v-if="notes.loading || themes.loading" />
     <EmptyState
       v-else-if="!notes.items.length"
-      title="No notes found"
-      hint="Write a note or adjust filters."
+      title="No topics found"
+      hint="Create a topic under a theme, or adjust filters."
     >
-      <RouterLink class="btn" :to="newNoteTo">Create note</RouterLink>
+      <RouterLink class="btn" :to="newNoteTo">Create topic</RouterLink>
     </EmptyState>
 
     <div v-else class="groups">
-      <section v-for="group in noteGroups" :key="group.subjectId" class="subject-group">
+      <section v-for="subject in subjectGroups" :key="subject.subjectId" class="subject-group">
         <header v-if="!isSubjectPage" class="group-heading">
-          <span class="subject-dot" :style="{ background: group.color }" aria-hidden="true" />
+          <span class="subject-dot" :style="{ background: subject.color }" aria-hidden="true" />
           <RouterLink
             class="subject-link"
-            :to="{ name: 'notes-subject', params: { subjectId: String(group.subjectId) } }"
+            :to="{ name: 'notes-subject', params: { subjectId: String(subject.subjectId) } }"
           >
-            <h2>{{ group.name }}</h2>
+            <h2>{{ subject.name }}</h2>
           </RouterLink>
           <span class="muted count">
-            {{ group.notes.length }} topic{{ group.notes.length === 1 ? '' : 's' }}
+            {{ subject.topicCount }} topic{{ subject.topicCount === 1 ? '' : 's' }}
           </span>
         </header>
         <p v-else class="subject-page-count muted">
-          {{ group.notes.length }} topic{{ group.notes.length === 1 ? '' : 's' }}
+          {{ subject.topicCount }} topic{{ subject.topicCount === 1 ? '' : 's' }}
         </p>
 
-        <div class="panel topic-panel">
-          <article
-            v-for="n in pagedNotes(group)"
-            :key="n.id"
-            class="note-row"
-            :class="{
-              pinned: n.isPinned,
-              dragging: dragNoteId === n.id,
-              'drop-target': dropTargetId === n.id && dragNoteId !== n.id,
-            }"
-            role="link"
-            tabindex="0"
-            :aria-label="`Open ${n.title}`"
-            @click="openNote(n.id)"
-            @keydown.enter.prevent="openNote(n.id)"
-            @keydown.space.prevent="openNote(n.id)"
-            @dragover="onDragOver($event, n)"
-            @drop="onDrop($event, n, group)"
-          >
-            <div class="topic-main">
-              <div class="title-row">
-                <h3 class="topic-title">{{ n.title }}</h3>
-                <span v-if="n.isPinned" class="pin-badge" title="Pinned" aria-hidden="true">📌</span>
-              </div>
-              <div v-if="n.tags.length" class="topic-meta">
-                <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
-              </div>
-            </div>
-            <div class="btn-row topic-actions">
-              <button
-                class="btn btn-ghost icon-btn drag-handle"
-                type="button"
-                draggable="true"
-                aria-label="Drag to reorder"
-                title="Drag to reorder"
-                @click="onDragHandlePointer"
-                @pointerdown="onDragHandlePointer"
-                @dragstart="onDragStart($event, n)"
-                @dragend="onDragEnd"
-              >
-                <span aria-hidden="true">⠿</span>
-              </button>
-              <button
-                class="btn btn-soft icon-btn"
-                type="button"
-                :aria-label="n.isPinned ? 'Unpin' : 'Pin'"
-                :title="n.isPinned ? 'Unpin' : 'Pin'"
-                @click="onPinClick($event, n.id)"
-              >
-                <span aria-hidden="true">{{ n.isPinned ? '📌' : '📍' }}</span>
-              </button>
-              <button
-                class="btn btn-soft icon-btn"
-                type="button"
-                :aria-label="n.isFavorite ? 'Unfavorite' : 'Favorite'"
-                :title="n.isFavorite ? 'Unfavorite' : 'Favorite'"
-                @click="onFavoriteClick($event, n.id)"
-              >
-                <span aria-hidden="true">{{ n.isFavorite ? '★' : '☆' }}</span>
-              </button>
-              <button
-                class="btn btn-danger icon-btn"
-                type="button"
-                aria-label="Delete"
-                title="Delete"
-                @click="onDeleteClick($event, n.id)"
-              >
-                <span aria-hidden="true">✕</span>
-              </button>
-            </div>
-          </article>
-        </div>
+        <div v-for="theme in subject.themes" :key="theme.themeId" class="theme-block">
+          <header class="theme-heading">
+            <h3>{{ theme.name }}</h3>
+            <span class="muted count">
+              {{ theme.notes.length }} topic{{ theme.notes.length === 1 ? '' : 's' }}
+            </span>
+          </header>
 
-        <nav
-          v-if="group.notes.length > PAGE_SIZE"
-          class="group-pager"
-          :aria-label="`${group.name} topic pages`"
-        >
-          <button
-            v-for="p in pageNumbers(group.notes.length)"
-            :key="p"
-            type="button"
-            class="page-btn"
-            :class="{ active: pageFor(group.subjectId) === p }"
-            :aria-label="`Page ${p}`"
-            :aria-current="pageFor(group.subjectId) === p ? 'page' : undefined"
-            @click="setPage(group.subjectId, p, group.notes.length)"
+          <div class="panel topic-panel">
+            <article
+              v-for="n in pagedNotes(theme)"
+              :key="n.id"
+              class="note-row"
+              :class="{
+                pinned: n.isPinned,
+                dragging: dragNoteId === n.id,
+                'drop-target': dropTargetId === n.id && dragNoteId !== n.id,
+              }"
+              role="link"
+              tabindex="0"
+              :aria-label="`Open ${n.title}`"
+              @click="openNote(n.id)"
+              @keydown.enter.prevent="openNote(n.id)"
+              @keydown.space.prevent="openNote(n.id)"
+              @dragover="onDragOver($event, n)"
+              @drop="onDrop($event, n, theme)"
+            >
+              <div class="topic-main">
+                <div class="title-row">
+                  <h3 class="topic-title">{{ n.title }}</h3>
+                  <span v-if="n.isPinned" class="pin-badge" title="Pinned" aria-hidden="true">📌</span>
+                </div>
+                <div v-if="n.tags.length" class="topic-meta">
+                  <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
+                </div>
+              </div>
+              <div class="btn-row topic-actions">
+                <button
+                  class="btn btn-ghost icon-btn drag-handle"
+                  type="button"
+                  draggable="true"
+                  aria-label="Drag to reorder"
+                  title="Drag to reorder"
+                  @click="onDragHandlePointer"
+                  @pointerdown="onDragHandlePointer"
+                  @dragstart="onDragStart($event, n)"
+                  @dragend="onDragEnd"
+                >
+                  <span aria-hidden="true">⠿</span>
+                </button>
+                <button
+                  class="btn btn-soft icon-btn"
+                  type="button"
+                  :aria-label="n.isPinned ? 'Unpin' : 'Pin'"
+                  :title="n.isPinned ? 'Unpin' : 'Pin'"
+                  @click="onPinClick($event, n.id)"
+                >
+                  <span aria-hidden="true">{{ n.isPinned ? '📌' : '📍' }}</span>
+                </button>
+                <button
+                  class="btn btn-soft icon-btn"
+                  type="button"
+                  :aria-label="n.isFavorite ? 'Unfavorite' : 'Favorite'"
+                  :title="n.isFavorite ? 'Unfavorite' : 'Favorite'"
+                  @click="onFavoriteClick($event, n.id)"
+                >
+                  <span aria-hidden="true">{{ n.isFavorite ? '★' : '☆' }}</span>
+                </button>
+                <button
+                  class="btn btn-danger icon-btn"
+                  type="button"
+                  aria-label="Delete"
+                  title="Delete"
+                  @click="onDeleteClick($event, n.id)"
+                >
+                  <span aria-hidden="true">✕</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <nav
+            v-if="theme.notes.length > PAGE_SIZE"
+            class="group-pager"
+            :aria-label="`${theme.name} topic pages`"
           >
-            {{ p }}
-          </button>
-        </nav>
+            <button
+              v-for="p in pageNumbers(theme.notes.length)"
+              :key="p"
+              type="button"
+              class="page-btn"
+              :class="{ active: pageFor(theme.themeId) === p }"
+              :aria-label="`Page ${p}`"
+              :aria-current="pageFor(theme.themeId) === p ? 'page' : undefined"
+              @click="setPage(theme.themeId, p, theme.notes.length)"
+            >
+              {{ p }}
+            </button>
+          </nav>
+        </div>
       </section>
     </div>
   </section>
@@ -616,6 +664,35 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
 
 .group-heading .count {
   font-size: 0.8rem;
+  font-weight: 650;
+}
+
+
+.theme-block {
+  margin-top: 0.85rem;
+}
+
+.theme-block:first-of-type {
+  margin-top: 0.15rem;
+}
+
+.theme-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-bottom: 0.55rem;
+  padding: 0 0.15rem;
+}
+
+.theme-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.theme-heading .count {
+  font-size: 0.78rem;
   font-weight: 650;
 }
 
@@ -776,19 +853,106 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
 }
 
 @media (max-width: 1280px) {
-  .topic-panel {
+  
+.theme-block {
+  margin-top: 0.85rem;
+}
+
+.theme-block:first-of-type {
+  margin-top: 0.15rem;
+}
+
+.theme-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-bottom: 0.55rem;
+  padding: 0 0.15rem;
+}
+
+.theme-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.theme-heading .count {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.topic-panel {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1000px) {
-  .topic-panel {
+  
+.theme-block {
+  margin-top: 0.85rem;
+}
+
+.theme-block:first-of-type {
+  margin-top: 0.15rem;
+}
+
+.theme-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-bottom: 0.55rem;
+  padding: 0 0.15rem;
+}
+
+.theme-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.theme-heading .count {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.topic-panel {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 800px) {
-  .topic-panel {
+  
+.theme-block {
+  margin-top: 0.85rem;
+}
+
+.theme-block:first-of-type {
+  margin-top: 0.15rem;
+}
+
+.theme-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-bottom: 0.55rem;
+  padding: 0 0.15rem;
+}
+
+.theme-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.theme-heading .count {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.topic-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -801,7 +965,36 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
 }
 
 @media (max-width: 560px) {
-  .topic-panel {
+  
+.theme-block {
+  margin-top: 0.85rem;
+}
+
+.theme-block:first-of-type {
+  margin-top: 0.15rem;
+}
+
+.theme-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-bottom: 0.55rem;
+  padding: 0 0.15rem;
+}
+
+.theme-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.theme-heading .count {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.topic-panel {
     grid-template-columns: 1fr;
   }
 }

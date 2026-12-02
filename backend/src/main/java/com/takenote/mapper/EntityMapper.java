@@ -53,6 +53,8 @@ public class EntityMapper {
                 note.getId(),
                 note.getSubject().getId(),
                 note.getSubject().getName(),
+                note.getTheme() != null ? note.getTheme().getId() : null,
+                note.getTheme() != null ? note.getTheme().getName() : null,
                 note.getTitle(),
                 note.getContent(),
                 parseTags(note.getTags()),
@@ -68,6 +70,8 @@ public class EntityMapper {
         return new NoteDtos.NoteSummary(
                 note.getId(),
                 note.getSubject().getId(),
+                note.getTheme() != null ? note.getTheme().getId() : null,
+                note.getTheme() != null ? note.getTheme().getName() : null,
                 note.getTitle(),
                 parseTags(note.getTags()),
                 note.isFavorite(),

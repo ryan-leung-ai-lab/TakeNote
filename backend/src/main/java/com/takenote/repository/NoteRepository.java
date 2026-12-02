@@ -13,11 +13,17 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     Page<Note> findBySubjectId(Long subjectId, Pageable pageable);
 
+    Page<Note> findByThemeId(Long themeId, Pageable pageable);
+
     Page<Note> findByIsFavoriteTrue(Pageable pageable);
 
     long countBySubjectId(Long subjectId);
 
+    long countByThemeId(Long themeId);
+
     boolean existsBySubjectIdAndTitle(Long subjectId, String title);
+
+    boolean existsByThemeIdAndTitle(Long themeId, String title);
 
     @Query("""
             SELECT n FROM Note n

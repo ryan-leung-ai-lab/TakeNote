@@ -12,21 +12,27 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Optional;
 
+/**
+ * Seeds Subject → Theme → Topic sample catalog.
+ */
 @Component
 public class SampleDataLoader implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SampleDataLoader.class);
 
     private final SubjectRepository subjectRepository;
+    private final ThemeRepository themeRepository;
     private final NoteRepository noteRepository;
     private final FlashcardRepository flashcardRepository;
     private final QuizRepository quizRepository;
 
     public SampleDataLoader(SubjectRepository subjectRepository,
+                            ThemeRepository themeRepository,
                             NoteRepository noteRepository,
                             FlashcardRepository flashcardRepository,
                             QuizRepository quizRepository) {
         this.subjectRepository = subjectRepository;
+        this.themeRepository = themeRepository;
         this.noteRepository = noteRepository;
         this.flashcardRepository = flashcardRepository;
         this.quizRepository = quizRepository;
@@ -36,16 +42,19 @@ public class SampleDataLoader implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (subjectRepository.count() == 0) {
-            log.info("Seeding TakeNote sample data…");
+            log.info("Seeding TakeNote sample data (Subject → Theme → Topic)…");
             seedFresh();
         } else {
-            log.info("Ensuring multi-topic sample notes per subject…");
-            ensureTopicCatalog();
+            log.info("Ensuring theme/topic sample catalog…");
+            ensureCatalog();
         }
+        ensureThemesForExistingSubjects();
+        ensureNotesHaveThemes();
         ensureSortOrders();
 
-        log.info("Subjects={}, notes={}, flashcards={}, quizzes={}",
+        log.info("Subjects={}, themes={}, topics={}, flashcards={}, quizzes={}",
                 subjectRepository.count(),
+                themeRepository.count(),
                 noteRepository.count(),
                 flashcardRepository.count(),
                 quizRepository.count());
@@ -73,17 +82,33 @@ public class SampleDataLoader implements CommandLineRunner {
                 .icon("languages")
                 .build());
 
-        seedCsTopics(cs);
-        seedHistoryTopics(history);
-        seedJapaneseTopics(language);
+        Subject physics = subjectRepository.save(Subject.builder()
+                .name("Physics")
+                .description("Mechanics and fundamental laws of motion.")
+                .color("#7C3AED")
+                .icon("atom")
+                .build());
+
+        seedCs(cs);
+        seedHistory(history);
+        seedJapanese(language);
+        seedPhysics(physics);
         seedFlashcardsAndQuiz(cs, history, language);
     }
 
-    /** Top-up missing sample topics when subjects already exist (dev DB). */
-    private void ensureTopicCatalog() {
-        findSubject("Computer Science").ifPresent(this::seedCsTopics);
-        findSubject("World History").ifPresent(this::seedHistoryTopics);
-        findSubject("Japanese").ifPresent(this::seedJapaneseTopics);
+    private void ensureCatalog() {
+        findSubject("Computer Science").ifPresent(this::seedCs);
+        findSubject("World History").ifPresent(this::seedHistory);
+        findSubject("Japanese").ifPresent(this::seedJapanese);
+        findSubject("Physics").ifPresentOrElse(this::seedPhysics, () -> {
+            Subject physics = subjectRepository.save(Subject.builder()
+                    .name("Physics")
+                    .description("Mechanics and fundamental laws of motion.")
+                    .color("#7C3AED")
+                    .icon("atom")
+                    .build());
+            seedPhysics(physics);
+        });
     }
 
     private Optional<Subject> findSubject(String name) {
@@ -92,8 +117,20 @@ public class SampleDataLoader implements CommandLineRunner {
                 .findFirst();
     }
 
-    private void seedCsTopics(Subject cs) {
-        ensureNote(cs, "Big-O Cheat Sheet", """
+    private Theme ensureTheme(Subject subject, String name, int sortOrder) {
+        return themeRepository.findBySubjectIdAndNameIgnoreCase(subject.getId(), name)
+                .orElseGet(() -> themeRepository.save(Theme.builder()
+                        .subject(subject)
+                        .name(name)
+                        .sortOrder(sortOrder)
+                        .build()));
+    }
+
+    private void seedCs(Subject cs) {
+        Theme algorithms = ensureTheme(cs, "Algorithms", 0);
+        Theme structures = ensureTheme(cs, "Data Structures", 10);
+
+        ensureTopic(algorithms, "Big-O Cheat Sheet", """
                 # Big-O Notation
 
                 | Complexity | Example |
@@ -107,7 +144,16 @@ public class SampleDataLoader implements CommandLineRunner {
                 Prefer **O(n log n)** or better for large inputs.
                 """, "[\"algorithms\",\"complexity\"]", true);
 
-        ensureNote(cs, "Binary Search Trees", """
+        ensureTopic(algorithms, "Graph Traversal", """
+                # Graph Traversal
+
+                - **BFS** — shortest path in unweighted graphs
+                - **DFS** — cycle detection, topological ideas
+
+                Track visited nodes to avoid infinite loops.
+                """, "[\"graphs\",\"algorithms\"]", false);
+
+        ensureTopic(structures, "Binary Search Trees", """
                 # BST Basics
 
                 - Left child < parent < right child
@@ -117,91 +163,83 @@ public class SampleDataLoader implements CommandLineRunner {
                 Balancing (AVL / Red-Black) keeps height logarithmic.
                 """, "[\"trees\",\"data-structures\"]", false);
 
-        ensureNote(cs, "Hash Maps", """
+        ensureTopic(structures, "Hash Maps", """
                 # Hash Maps
 
-                Average lookup/insert/delete: **O(1)**.
-
-                Watch for:
-                - Load factor and resizing
-                - Collision strategies (chaining vs open addressing)
-                - Hash quality
+                Average lookup **O(1)** with a good hash and load factor.
+                Collisions: chaining or open addressing.
                 """, "[\"hashing\",\"data-structures\"]", false);
 
-        ensureNote(cs, "Graph Traversal", """
-                # BFS vs DFS
+        ensureTopic(structures, "Sharp PDF Font Check", """
+                # Solving quadratics
 
-                - **BFS** — shortest path in unweighted graphs; queue
-                - **DFS** — components, topological ideas; stack/recursion
+                The solutions of $ax^2+bx+c=0$ are given by:
 
-                Always track visited nodes to avoid cycles.
-                """, "[\"graphs\",\"algorithms\"]", false);
+                $$
+                x = \\frac{-b \\pm \\sqrt{b^{2}-4ac}}{2a}
+                $$
+
+                Inline check: $E=mc^2$.
+                """, "[\"math\",\"export\"]", false);
     }
 
-    private void seedHistoryTopics(Subject history) {
-        ensureNote(history, "The Silk Road", """
+    private void seedHistory(Subject history) {
+        Theme ancient = ensureTheme(history, "Ancient World", 0);
+        Theme earlyModern = ensureTheme(history, "Early Modern", 10);
+
+        ensureTopic(ancient, "Roman Republic to Empire", """
+                # Rome
+
+                From republic checks-and-balances to imperial centralization.
+                Key tensions: land, armies, and succession.
+                """, "[\"rome\",\"ancient\"]", false);
+
+        ensureTopic(ancient, "The Silk Road", """
                 # The Silk Road
 
-                A network of trade routes connecting East Asia and the Mediterranean.
+                Long-distance trade and cultural exchange linking East Asia and the Mediterranean.
+                """, "[\"trade\",\"ancient\"]", false);
 
-                **Key goods:** silk, spices, paper, ideas (Buddhism, technologies).
-
-                Peak influence: Han dynasty through the Mongol Empire era.
-                """, "[\"trade\",\"asia\"]", true);
-
-        ensureNote(history, "Roman Republic to Empire", """
-                # Rome: Republic → Empire
-
-                - Republic institutions (Senate, consuls)
-                - Civil wars and rise of Augustus
-                - Pax Romana and provincial administration
-                """, "[\"rome\",\"politics\"]", false);
-
-        ensureNote(history, "Age of Exploration", """
+        ensureTopic(earlyModern, "Age of Exploration", """
                 # Age of Exploration
 
                 Drivers: trade, technology (caravel, compass), rivalry.
 
                 Outcomes: Atlantic world, Columbian Exchange, colonial empires.
-                """, "[\"exploration\",\"global\"]", false);
+                """, "[\"exploration\",\"early-modern\"]", true);
 
-        ensureNote(history, "Industrial Revolution", """
+        ensureTopic(earlyModern, "Industrial Revolution", """
                 # Industrial Revolution
 
-                - Steam power, factories, urbanization
-                - Labor and social change
-                - Global economic shifts in the 18th–19th centuries
-                """, "[\"industry\",\"modern\"]", false);
+                Energy, factories, urbanization, and new class structures.
+                """, "[\"industry\",\"early-modern\"]", false);
     }
 
-    private void seedJapaneseTopics(Subject language) {
-        ensureNote(language, "て-form Uses", """
+    private void seedJapanese(Subject language) {
+        Theme grammar = ensureTheme(language, "Grammar", 0);
+        Theme vocabulary = ensureTheme(language, "Vocabulary", 10);
+
+        ensureTopic(grammar, "て-form Uses", """
                 # て-form
 
-                Common uses:
-                1. Connecting actions: 食べて、寝る
-                2. Request: 見てください
-                3. Progressive: 食べている
-                """, "[\"grammar\",\"て-form\"]", false);
+                Connect actions, make requests (てください), and express ongoing state (ている).
+                """, "[\"grammar\",\"て-form\"]", true);
 
-        ensureNote(language, "Particles は vs が", """
+        ensureTopic(grammar, "Particles は vs が", """
                 # は vs が
 
-                - **は** — topic marker (“as for…”)
-                - **が** — subject / new information / emphasis
+                は marks topic; が often marks the subject of new or focused information.
+                """, "[\"grammar\",\"particles\"]", false);
 
-                Example: 象は鼻が長い。
-                """, "[\"grammar\",\"particles\"]", true);
+        ensureTopic(grammar, "Keigo Basics", """
+                # Keigo
 
-        ensureNote(language, "Keigo Basics", """
-                # Keigo Basics
-
-                - 丁寧語 — polite (です／ます)
+                - 丁寧語 — polite
                 - 尊敬語 — honorific (toward others)
                 - 謙譲語 — humble (toward yourself)
                 """, "[\"keigo\",\"politeness\"]", false);
 
-        ensureNote(language, "Counters", """
+        ensureTopic(vocabulary, "Counters", """
                 # Common Counters
 
                 - つ — general small objects
@@ -211,12 +249,67 @@ public class SampleDataLoader implements CommandLineRunner {
                 """, "[\"vocabulary\",\"counters\"]", false);
     }
 
-    /** Assign sequential sortOrder when notes still share the default 0. */
-    private void ensureSortOrders() {
+    private void seedPhysics(Subject physics) {
+        Theme force = ensureTheme(physics, "Force", 0);
+        Theme energy = ensureTheme(physics, "Energy", 10);
+
+        ensureTopic(force, "Newton's First Law", """
+                # Newton's First Law
+
+                An object at rest stays at rest, and an object in motion stays in motion
+                at constant velocity, unless acted on by a net external force.
+
+                Also called the law of inertia.
+                """, "[\"force\",\"newton\"]", true);
+
+        ensureTopic(force, "Newton's Second Law", """
+                # Newton's Second Law
+
+                $$
+                F = ma
+                $$
+
+                Net force equals mass times acceleration.
+                """, "[\"force\",\"newton\"]", false);
+
+        ensureTopic(energy, "Kinetic Energy", """
+                # Kinetic Energy
+
+                $$
+                KE = \\tfrac{1}{2}mv^2
+                $$
+                """, "[\"energy\"]", false);
+    }
+
+    private void ensureThemesForExistingSubjects() {
         for (Subject subject : subjectRepository.findAll()) {
-            // Page.getContent() may be unmodifiable — copy before sort
+            if (themeRepository.countBySubjectId(subject.getId()) == 0) {
+                ensureTheme(subject, "General", 0);
+            }
+        }
+    }
+
+    private void ensureNotesHaveThemes() {
+        Theme fallback = null;
+        for (Note note : noteRepository.findAll()) {
+            if (note.getTheme() != null) continue;
+            Theme theme = themeRepository.findBySubjectIdOrderBySortOrderAscNameAsc(note.getSubject().getId())
+                    .stream()
+                    .findFirst()
+                    .orElseGet(() -> ensureTheme(note.getSubject(), "General", 0));
+            note.setTheme(theme);
+            noteRepository.save(note);
+            fallback = theme;
+        }
+        if (fallback != null) {
+            log.info("Assigned missing themes to legacy topics");
+        }
+    }
+
+    private void ensureSortOrders() {
+        for (Theme theme : themeRepository.findAll()) {
             var notes = new ArrayList<>(
-                    noteRepository.findBySubjectId(subject.getId(), org.springframework.data.domain.Pageable.unpaged())
+                    noteRepository.findByThemeId(theme.getId(), org.springframework.data.domain.Pageable.unpaged())
                             .getContent());
             if (notes.size() <= 1) continue;
             boolean allZero = notes.stream().allMatch(n -> n.getSortOrder() == 0);
@@ -231,13 +324,26 @@ public class SampleDataLoader implements CommandLineRunner {
         }
     }
 
-    private void ensureNote(Subject subject, String title, String content, String tagsJson, boolean favorite) {
-        if (noteRepository.existsBySubjectIdAndTitle(subject.getId(), title)) {
+    private void ensureTopic(Theme theme, String title, String content, String tagsJson, boolean favorite) {
+        if (noteRepository.existsByThemeIdAndTitle(theme.getId(), title)
+                || noteRepository.existsBySubjectIdAndTitle(theme.getSubject().getId(), title)) {
+            // Attach theme if an older subject-scoped topic exists without one
+            noteRepository.findBySubjectId(theme.getSubject().getId(), org.springframework.data.domain.Pageable.unpaged())
+                    .getContent().stream()
+                    .filter(n -> title.equals(n.getTitle()))
+                    .findFirst()
+                    .ifPresent(n -> {
+                        if (n.getTheme() == null || !n.getTheme().getId().equals(theme.getId())) {
+                            n.setTheme(theme);
+                            noteRepository.save(n);
+                        }
+                    });
             return;
         }
-        int nextOrder = (int) noteRepository.countBySubjectId(subject.getId()) * 10;
+        int nextOrder = (int) noteRepository.countByThemeId(theme.getId()) * 10;
         noteRepository.save(Note.builder()
-                .subject(subject)
+                .subject(theme.getSubject())
+                .theme(theme)
                 .title(title)
                 .content(content)
                 .tags(tagsJson)

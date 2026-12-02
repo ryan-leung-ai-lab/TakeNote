@@ -26,12 +26,13 @@ public class NoteController {
     }
 
     @GetMapping
-    @Operation(summary = "List notes; filter by subjectId or favorite=true")
+    @Operation(summary = "List topics; filter by subjectId, themeId, or favorite=true")
     public PageResponse<NoteDtos.NoteResponse> list(
             @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) Long themeId,
             @RequestParam(required = false) Boolean favorite,
             @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return noteService.list(subjectId, favorite, pageable);
+        return noteService.list(subjectId, themeId, favorite, pageable);
     }
 
     @GetMapping("/{id}")
@@ -57,13 +58,13 @@ public class NoteController {
     }
 
     @PatchMapping("/{id}/pin")
-    @Operation(summary = "Toggle pinned state (pinned topics sort first within a subject)")
+    @Operation(summary = "Toggle pinned state (pinned topics sort first within a theme)")
     public NoteDtos.NoteResponse togglePin(@PathVariable Long id) {
         return noteService.togglePin(id);
     }
 
     @PutMapping("/reorder")
-    @Operation(summary = "Persist manual topic order within a subject")
+    @Operation(summary = "Persist manual topic order within a theme")
     public List<NoteDtos.NoteResponse> reorder(@Valid @RequestBody NoteDtos.ReorderRequest request) {
         return noteService.reorder(request);
     }
