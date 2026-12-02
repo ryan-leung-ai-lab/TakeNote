@@ -1,5 +1,6 @@
+import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
-import { Lexer, type Token, type Tokens } from 'marked'
+import { renderMarkdown } from './markdown'
 
 function safeFilename(title: string, ext: string): string {
   const base = (title || 'note')
@@ -16,7 +17,15 @@ function snapshotMarkdown(title: string, content: string): string {
   return `# ${heading}\n\n${body}`
 }
 
-/** Download Markdown (.md) including title + body. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/** Download Markdown (.md) including title + body (raw markdown / LaTeX source). */
 export function exportMarkdown(title: string, content: string) {
   const text = snapshotMarkdown(title, content)
   const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' })
@@ -31,248 +40,7 @@ export function exportMarkdown(title: string, content: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
-/** Flatten marked inline tokens to plain text (keeps LaTeX $...$ / $$...$$). */
-function inlineText(tokens: Token[] | undefined): string {
-  if (!tokens?.length) return ''
-  let out = ''
-  for (const t of tokens) {
-    switch (t.type) {
-      case 'text':
-      case 'escape':
-      case 'codespan':
-        out += (t as Tokens.Text | Tokens.Escape | Tokens.Codespan).text
-        break
-      case 'strong':
-      case 'em':
-      case 'del':
-        out += inlineText((t as Tokens.Strong | Tokens.Em | Tokens.Del).tokens)
-        break
-      case 'link':
-      case 'image': {
-        const link = t as Tokens.Link | Tokens.Image
-        const label = inlineText(link.tokens) || link.text || ''
-        out += label
-        if (link.href) out += ` (${link.href})`
-        break
-      }
-      case 'br':
-        out += '\n'
-        break
-      default:
-        if ('text' in t && typeof (t as { text?: string }).text === 'string') {
-          out += (t as { text: string }).text
-        } else if ('tokens' in t) {
-          out += inlineText((t as { tokens?: Token[] }).tokens)
-        }
-        break
-    }
-  }
-  return out
-}
-
-type PdfWriter = {
-  doc: jsPDF
-  x: number
-  y: number
-  maxWidth: number
-  pageHeight: number
-  margin: number
-}
-
-function ensureSpace(w: PdfWriter, needed: number) {
-  if (w.y + needed > w.pageHeight - w.margin) {
-    w.doc.addPage()
-    w.y = w.margin
-  }
-}
-
-function writeLines(
-  w: PdfWriter,
-  text: string,
-  opts: { fontSize: number; fontStyle?: 'normal' | 'bold' | 'italic'; indent?: number; lineGap?: number },
-) {
-  const fontStyle = opts.fontStyle ?? 'normal'
-  const indent = opts.indent ?? 0
-  const lineGap = opts.lineGap ?? 4
-  w.doc.setFont('helvetica', fontStyle)
-  w.doc.setFontSize(opts.fontSize)
-  const width = w.maxWidth - indent
-  const lines = w.doc.splitTextToSize(text || ' ', Math.max(40, width)) as string[]
-  const lineHeight = opts.fontSize * 1.35
-  for (const line of lines) {
-    ensureSpace(w, lineHeight + lineGap)
-    w.doc.text(line, w.x + indent, w.y)
-    w.y += lineHeight
-  }
-  w.y += lineGap
-}
-
-function writeCodeBlock(w: PdfWriter, code: string) {
-  w.doc.setFont('courier', 'normal')
-  w.doc.setFontSize(9)
-  const lines = w.doc.splitTextToSize(code.replace(/\t/g, '  ') || ' ', w.maxWidth) as string[]
-  const lineHeight = 12
-  for (const line of lines) {
-    ensureSpace(w, lineHeight + 2)
-    // Light background bar for readability
-    w.doc.setFillColor(245, 245, 245)
-    w.doc.rect(w.x - 2, w.y - 9, w.maxWidth + 4, lineHeight, 'F')
-    w.doc.setTextColor(20, 20, 20)
-    w.doc.text(line, w.x, w.y)
-    w.y += lineHeight
-  }
-  w.y += 6
-  w.doc.setTextColor(0, 0, 0)
-}
-
-function writeTokenBlocks(w: PdfWriter, tokens: Token[]) {
-  for (const token of tokens) {
-    switch (token.type) {
-      case 'heading': {
-        const h = token as Tokens.Heading
-        const sizes = [22, 18, 15, 13, 12, 11]
-        const size = sizes[Math.min(Math.max(h.depth, 1), 6) - 1]
-        w.y += h.depth === 1 ? 6 : 2
-        writeLines(w, inlineText(h.tokens) || h.text, {
-          fontSize: size,
-          fontStyle: 'bold',
-          lineGap: 6,
-        })
-        break
-      }
-      case 'paragraph': {
-        const p = token as Tokens.Paragraph
-        writeLines(w, inlineText(p.tokens) || p.text, { fontSize: 11, lineGap: 6 })
-        break
-      }
-      case 'list': {
-        const list = token as Tokens.List
-        list.items.forEach((item, idx) => {
-          const bullet = list.ordered ? `${idx + 1}. ` : '• '
-          const body = inlineText(item.tokens) || item.text
-          // item.tokens may include nested paragraph tokens
-          const nestedText =
-            item.tokens
-              ?.map((t) => {
-                if (t.type === 'paragraph' || t.type === 'text') {
-                  return inlineText((t as Tokens.Paragraph | Tokens.Text).tokens) || (t as Tokens.Text).text || ''
-                }
-                if (t.type === 'list') {
-                  return '' // handled below via recursive write for simplicity flatten
-                }
-                return inlineText((t as { tokens?: Token[] }).tokens) || ('text' in t ? String((t as Tokens.Text).text || '') : '')
-              })
-              .filter(Boolean)
-              .join('\n') || body
-          writeLines(w, `${bullet}${nestedText.replace(/\n+/g, ' ').trim()}`, {
-            fontSize: 11,
-            indent: 12,
-            lineGap: 3,
-          })
-          // Nested lists
-          for (const t of item.tokens || []) {
-            if (t.type === 'list') writeTokenBlocks(w, [t])
-          }
-        })
-        w.y += 4
-        break
-      }
-      case 'code': {
-        const c = token as Tokens.Code
-        writeCodeBlock(w, c.text)
-        break
-      }
-      case 'blockquote': {
-        const q = token as Tokens.Blockquote
-        const text = inlineText(q.tokens) || q.text
-        writeLines(w, text, { fontSize: 11, fontStyle: 'italic', indent: 16, lineGap: 4 })
-        break
-      }
-      case 'hr': {
-        ensureSpace(w, 12)
-        w.doc.setDrawColor(180)
-        w.doc.line(w.x, w.y, w.x + w.maxWidth, w.y)
-        w.y += 12
-        break
-      }
-      case 'space':
-        w.y += 6
-        break
-      case 'html': {
-        // Rare for note body; keep raw as text so nothing is lost
-        const html = token as Tokens.HTML
-        const stripped = html.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-        if (stripped) writeLines(w, stripped, { fontSize: 11 })
-        break
-      }
-      case 'table': {
-        const table = token as Tokens.Table
-        const header = table.header.map((c) => inlineText(c.tokens) || c.text).join(' | ')
-        writeLines(w, header, { fontSize: 10, fontStyle: 'bold', lineGap: 2 })
-        for (const row of table.rows) {
-          const line = row.map((c) => inlineText(c.tokens) || c.text).join(' | ')
-          writeLines(w, line, { fontSize: 10, lineGap: 2 })
-        }
-        w.y += 4
-        break
-      }
-      default: {
-        if ('tokens' in token && Array.isArray((token as { tokens?: Token[] }).tokens)) {
-          writeTokenBlocks(w, (token as { tokens: Token[] }).tokens)
-        } else if ('text' in token && typeof (token as Tokens.Text).text === 'string') {
-          writeLines(w, (token as Tokens.Text).text, { fontSize: 11 })
-        }
-        break
-      }
-    }
-  }
-}
-
-/**
- * Build a real text PDF (not a blank html2canvas snapshot).
- * Title + markdown structure (headings/lists/code) with LaTeX kept as $...$ / $$...$$.
- */
-export async function exportPdf(title: string, content: string): Promise<void> {
-  const heading = String(title ?? '').trim() || 'Untitled'
-  const bodyMd = String(content ?? '')
-
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' })
-  const margin = 48
-  const pageWidth = doc.internal.pageSize.getWidth()
-  const pageHeight = doc.internal.pageSize.getHeight()
-  const writer: PdfWriter = {
-    doc,
-    x: margin,
-    y: margin,
-    maxWidth: pageWidth - margin * 2,
-    pageHeight,
-    margin,
-  }
-
-  // Title
-  writeLines(writer, heading, { fontSize: 22, fontStyle: 'bold', lineGap: 10 })
-
-  // Subtle rule under title
-  doc.setDrawColor(40, 90, 70)
-  doc.setLineWidth(1)
-  doc.line(writer.x, writer.y, writer.x + writer.maxWidth, writer.y)
-  writer.y += 16
-
-  // Lex markdown so structure is preserved; KaTeX delimiters stay as readable text
-  const tokens = Lexer.lex(bodyMd || '_Empty note._')
-  writeTokenBlocks(writer, tokens)
-
-  // Guarantee non-empty content stream even for blank notes
-  if (writer.y <= margin + 40) {
-    writeLines(writer, '(No body content)', { fontSize: 11, fontStyle: 'italic' })
-  }
-
-  const filename = safeFilename(heading, 'pdf')
-  // output blob + anchor download (more reliable than doc.save in some WebViews)
-  const blob = doc.output('blob')
-  if (!(blob instanceof Blob) || blob.size < 200) {
-    throw new Error('PDF export produced an empty file')
-  }
+function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -284,21 +52,205 @@ export async function exportPdf(title: string, content: string): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
 
-/** Test helper: return PDF bytes without triggering a download. */
-export function buildPdfBlob(title: string, content: string): Blob {
+/** Build an on-DOM host that mirrors the live Markdown preview (incl. KaTeX). */
+function buildExportHost(title: string, content: string): HTMLDivElement {
   const heading = String(title ?? '').trim() || 'Untitled'
-  const bodyMd = String(content ?? '')
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' })
-  const margin = 48
-  const writer: PdfWriter = {
-    doc,
-    x: margin,
-    y: margin,
-    maxWidth: doc.internal.pageSize.getWidth() - margin * 2,
-    pageHeight: doc.internal.pageSize.getHeight(),
-    margin,
+  const bodyHtml = renderMarkdown(String(content ?? ''))
+
+  const host = document.createElement('div')
+  host.setAttribute('data-takenote-pdf-export', '1')
+  host.setAttribute('aria-hidden', 'true')
+  // Must be opacity 1 and in-flow for html2canvas; previous blank PDFs used opacity ~0.
+  host.style.cssText = [
+    'position:fixed',
+    'left:0',
+    'top:0',
+    'width:794px',
+    'padding:36px 40px',
+    'box-sizing:border-box',
+    'background:#ffffff',
+    'color:#152033',
+    'font-family:Figtree,Segoe UI,sans-serif',
+    'font-size:15px',
+    'line-height:1.55',
+    'z-index:2147483000',
+    'pointer-events:none',
+    'opacity:1',
+    'overflow:visible',
+  ].join(';')
+
+  const style = document.createElement('style')
+  style.textContent = `
+    [data-takenote-pdf-export] h1.export-title {
+      font-family: Syne, Avenir Next, sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0 0 16px;
+      color: #152033;
+    }
+    [data-takenote-pdf-export] .markdown-body h1,
+    [data-takenote-pdf-export] .markdown-body h2,
+    [data-takenote-pdf-export] .markdown-body h3 {
+      font-family: Syne, Avenir Next, sans-serif;
+      letter-spacing: -0.02em;
+      margin: 1rem 0 0.5rem;
+      color: #152033;
+    }
+    [data-takenote-pdf-export] .markdown-body p,
+    [data-takenote-pdf-export] .markdown-body ul,
+    [data-takenote-pdf-export] .markdown-body ol { margin: 0.55rem 0; }
+    [data-takenote-pdf-export] .markdown-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(42, 111, 151, 0.1);
+      padding: 0.1rem 0.35rem;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+    [data-takenote-pdf-export] .markdown-body pre {
+      background: #f3f6fb;
+      border: 1px solid rgba(21, 32, 51, 0.1);
+      border-radius: 10px;
+      padding: 0.9rem;
+      overflow: auto;
+    }
+    [data-takenote-pdf-export] .markdown-body .katex { font-size: 1.15em; }
+    [data-takenote-pdf-export] .markdown-body .katex-display {
+      margin: 1em 0;
+      overflow: visible;
+      padding: 0.35rem 0;
+    }
+    [data-takenote-pdf-export] .markdown-body img {
+      max-width: 100%;
+      height: auto;
+    }
+  `
+  host.appendChild(style)
+
+  const h1 = document.createElement('h1')
+  h1.className = 'export-title'
+  h1.textContent = heading
+  host.appendChild(h1)
+
+  const body = document.createElement('div')
+  body.className = 'markdown-body'
+  body.innerHTML = bodyHtml || `<p>${escapeHtml('(No body content)')}</p>`
+  host.appendChild(body)
+
+  return host
+}
+
+async function waitForPaint(host: HTMLElement) {
+  if (document.fonts?.ready) {
+    try {
+      await document.fonts.ready
+    } catch {
+      /* ignore */
+    }
   }
-  writeLines(writer, heading, { fontSize: 22, fontStyle: 'bold', lineGap: 10 })
-  writeTokenBlocks(writer, Lexer.lex(bodyMd || '_Empty note._'))
-  return doc.output('blob')
+  // Double rAF + short settle so KaTeX layout/fonts paint before capture
+  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+  await new Promise((r) => setTimeout(r, 200))
+  // Force layout
+  void host.offsetHeight
+}
+
+/** Slice a tall canvas into A4 pages inside a jsPDF document. */
+function canvasToPdf(canvas: HTMLCanvasElement): jsPDF {
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' })
+  const pageWidth = pdf.internal.pageSize.getWidth()
+  const pageHeight = pdf.internal.pageSize.getHeight()
+  const margin = 28
+  const contentWidth = pageWidth - margin * 2
+  const contentHeight = pageHeight - margin * 2
+  const ratio = contentWidth / canvas.width
+  const pageHeightPx = Math.max(1, Math.floor(contentHeight / ratio))
+
+  let y = 0
+  let page = 0
+  while (y < canvas.height) {
+    if (page > 0) pdf.addPage()
+    const sliceHeight = Math.min(pageHeightPx, canvas.height - y)
+    const pageCanvas = document.createElement('canvas')
+    pageCanvas.width = canvas.width
+    pageCanvas.height = sliceHeight
+    const ctx = pageCanvas.getContext('2d')
+    if (!ctx) throw new Error('Could not create PDF canvas context')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height)
+    ctx.drawImage(canvas, 0, y, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight)
+    const data = pageCanvas.toDataURL('image/png')
+    const drawHeight = sliceHeight * ratio
+    pdf.addImage(data, 'PNG', margin, margin, contentWidth, drawHeight, undefined, 'FAST')
+    y += sliceHeight
+    page += 1
+  }
+  return pdf
+}
+
+/**
+ * Export note as PDF with KaTeX-rendered math (same pipeline as live preview).
+ * Captures painted HTML → canvas → multi-page PDF images (not raw TeX text).
+ */
+export async function exportPdf(title: string, content: string): Promise<void> {
+  const heading = String(title ?? '').trim() || 'Untitled'
+  const host = buildExportHost(heading, content)
+  document.body.appendChild(host)
+
+  try {
+    await waitForPaint(host)
+
+    // Sanity: KaTeX should have produced .katex nodes when math is present
+    const canvas = await html2canvas(host, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      imageTimeout: 5000,
+      windowWidth: Math.max(794, host.scrollWidth),
+      windowHeight: Math.max(host.scrollHeight, 100),
+      onclone: (_doc, el) => {
+        el.style.opacity = '1'
+        el.style.transform = 'none'
+        el.style.left = '0'
+        el.style.top = '0'
+      },
+    })
+
+    if (canvas.width < 10 || canvas.height < 10) {
+      throw new Error('PDF capture produced an empty canvas')
+    }
+
+    const pdf = canvasToPdf(canvas)
+    const blob = pdf.output('blob')
+    if (!(blob instanceof Blob) || blob.size < 500) {
+      throw new Error('PDF export produced an empty file')
+    }
+    downloadBlob(blob, safeFilename(heading, 'pdf'))
+  } finally {
+    host.remove()
+  }
+}
+
+/** Test helper: build PDF blob with rendered KaTeX (no download). */
+export async function buildPdfBlob(title: string, content: string): Promise<Blob> {
+  const heading = String(title ?? '').trim() || 'Untitled'
+  const host = buildExportHost(heading, content)
+  document.body.appendChild(host)
+  try {
+    await waitForPaint(host)
+    const canvas = await html2canvas(host, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      windowWidth: Math.max(794, host.scrollWidth),
+      windowHeight: Math.max(host.scrollHeight, 100),
+    })
+    return canvasToPdf(canvas).output('blob')
+  } finally {
+    host.remove()
+  }
 }
