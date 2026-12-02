@@ -10,9 +10,12 @@ import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Map;
+
 /**
- * Hibernate ddl-auto=update often skips new columns/tables on SQLite.
- * Ensure pin/sort/theme columns exist and backfill theme_id before SampleDataLoader.
+ * Safety net after startup: pin/sort columns and any leftover null theme_id rows.
+ * Primary theme migration runs earlier in {@link SqliteThemeSchemaMigrator}.
  */
 @Component
 @Profile("sqlite")
@@ -29,6 +32,7 @@ public class SqliteNoteSchemaPatch implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        jdbc.execute("PRAGMA busy_timeout = 30000");
         ensureColumn("notes", "is_pinned", "INTEGER NOT NULL DEFAULT 0");
         ensureColumn("notes", "sort_order", "INTEGER NOT NULL DEFAULT 0");
         ensureThemesTable();
@@ -70,30 +74,40 @@ public class SqliteNoteSchemaPatch implements ApplicationRunner {
         if (missing == null || missing == 0) {
             return;
         }
-        log.info("Backfilling notes.theme_id for {} topics", missing);
-        jdbc.query("SELECT id, name FROM subjects", rs -> {
-            while (rs.next()) {
-                long subjectId = rs.getLong("id");
-                Long themeId = jdbc.query(
-                        "SELECT id FROM themes WHERE subject_id = ? AND LOWER(name) = 'general' LIMIT 1",
-                        (themeRs) -> themeRs.next() ? themeRs.getLong("id") : null,
+        log.info("Backfilling remaining notes.theme_id for {} topics", missing);
+
+        // Load IDs first — never nest updates inside an open ResultSet (SQLite lock on Windows).
+        List<Long> subjectIds = jdbc.query(
+                "SELECT id FROM subjects",
+                (rs, rowNum) -> rs.getLong(1)
+        );
+
+        for (Long subjectId : subjectIds) {
+            Long themeId = jdbc.query(
+                    "SELECT id FROM themes WHERE subject_id = ? AND LOWER(name) = 'general' LIMIT 1",
+                    rs -> rs.next() ? rs.getLong(1) : null,
+                    subjectId
+            );
+            if (themeId == null) {
+                jdbc.update(
+                        "INSERT INTO themes (subject_id, name, description, sort_order, created_at, updated_at) "
+                                + "VALUES (?, 'General', 'Default theme', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
                         subjectId
                 );
-                if (themeId == null) {
-                    jdbc.update(
-                            "INSERT INTO themes (subject_id, name, description, sort_order, created_at, updated_at) VALUES (?, 'General', 'Default theme', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-                            subjectId
-                    );
-                    themeId = jdbc.queryForObject(
-                            "SELECT id FROM themes WHERE subject_id = ? AND LOWER(name) = 'general' LIMIT 1",
-                            Long.class,
-                            subjectId
-                    );
-                }
-                jdbc.update("UPDATE notes SET theme_id = ? WHERE subject_id = ? AND theme_id IS NULL", themeId, subjectId);
+                themeId = jdbc.query(
+                        "SELECT id FROM themes WHERE subject_id = ? AND LOWER(name) = 'general' LIMIT 1",
+                        rs -> rs.next() ? rs.getLong(1) : null,
+                        subjectId
+                );
             }
-            return null;
-        });
+            if (themeId != null) {
+                jdbc.update(
+                        "UPDATE notes SET theme_id = ? WHERE subject_id = ? AND theme_id IS NULL",
+                        themeId,
+                        subjectId
+                );
+            }
+        }
     }
 
     private void ensureColumn(String table, String name, String ddlType) {
@@ -105,17 +119,13 @@ public class SqliteNoteSchemaPatch implements ApplicationRunner {
     }
 
     private boolean columnExists(String table, String name) {
-        Boolean exists = jdbc.query(
-                "PRAGMA table_info(" + table + ")",
-                rs -> {
-                    while (rs.next()) {
-                        if (name.equalsIgnoreCase(rs.getString("name"))) {
-                            return true;
-                        }
-                    }
-                    return false;
-                }
-        );
-        return Boolean.TRUE.equals(exists);
+        List<Map<String, Object>> cols = jdbc.queryForList("PRAGMA table_info(" + table + ")");
+        for (Map<String, Object> col : cols) {
+            Object n = col.get("name");
+            if (n != null && name.equalsIgnoreCase(String.valueOf(n))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

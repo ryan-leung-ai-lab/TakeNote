@@ -38,10 +38,13 @@ public class Note {
     @JoinColumn(name = "subject_id", nullable = false)
     private Subject subject;
 
-    /** Theme this topic belongs to (Subject → Theme → Topic). */
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "theme_id", nullable = false)
+    /**
+     * Theme this topic belongs to (Subject → Theme → Topic).
+     * Nullable in schema so existing SQLite DBs can ALTER-add the column, then backfill.
+     * Create/update paths always set a theme.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "theme_id")
     private Theme theme;
 
     @NotBlank
