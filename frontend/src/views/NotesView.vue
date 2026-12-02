@@ -56,7 +56,7 @@ interface NoteGroup {
   notes: Note[]
 }
 
-const PAGE_SIZE = 2
+const PAGE_SIZE = 5
 /** 1-based page index per subject group. */
 const groupPage = reactive<Record<number, number>>({})
 
