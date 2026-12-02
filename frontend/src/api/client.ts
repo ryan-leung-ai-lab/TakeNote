@@ -44,6 +44,14 @@ export const subjectsApi = {
   remove: (id: number) => api.delete(`/subjects/${id}`),
 }
 
+export interface AttachmentResponse {
+  filename: string
+  originalName: string
+  contentType: string
+  size: number
+  url: string
+}
+
 export const notesApi = {
   list: (params?: { subjectId?: number; favorite?: boolean; page?: number; size?: number }) =>
     api.get<PageResponse<Note>>('/notes', { params }).then((r) => r.data),
@@ -52,6 +60,19 @@ export const notesApi = {
   update: (id: number, body: NoteRequest) => api.put<Note>(`/notes/${id}`, body).then((r) => r.data),
   toggleFavorite: (id: number) => api.patch<Note>(`/notes/${id}/favorite`).then((r) => r.data),
   remove: (id: number) => api.delete(`/notes/${id}`),
+}
+
+export const attachmentsApi = {
+  upload: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api
+      .post<AttachmentResponse>('/attachments', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
+      })
+      .then((r) => r.data)
+  },
 }
 
 export const flashcardsApi = {

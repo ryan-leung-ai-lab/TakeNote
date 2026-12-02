@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { marked } from 'marked'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LoadingBlock from '@/components/LoadingBlock.vue'
-import { getErrorMessage } from '@/api/client'
+import { attachmentsApi, getErrorMessage } from '@/api/client'
 import { useNotesStore } from '@/stores/notes'
 import { useSubjectsStore } from '@/stores/subjects'
 import { useToastStore } from '@/stores/toast'
+import { exportMarkdown, exportPdf } from '@/utils/exportNote'
+import { renderMarkdown } from '@/utils/markdown'
 
 const props = defineProps<{ id?: string }>()
 const notes = useNotesStore()
@@ -16,7 +17,14 @@ const router = useRouter()
 const route = useRoute()
 
 const saving = ref(false)
+const exporting = ref(false)
+const uploading = ref(false)
 const loaded = ref(false)
+const editorEl = ref<HTMLTextAreaElement | null>(null)
+const previewEl = ref<HTMLElement | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+const syncingScroll = ref(false)
+
 const form = reactive({
   subjectId: undefined as number | undefined,
   title: '',
@@ -26,7 +34,7 @@ const form = reactive({
 })
 
 const isNew = computed(() => !props.id && route.name === 'note-new')
-const previewHtml = computed(() => marked.parse(form.content || '', { async: false }) as string)
+const previewHtml = computed(() => renderMarkdown(form.content))
 
 async function load() {
   loaded.value = false
@@ -35,7 +43,8 @@ async function load() {
     const qSubject = route.query.subjectId ? Number(route.query.subjectId) : undefined
     form.subjectId = qSubject || subjects.items[0]?.id
     form.title = ''
-    form.content = '# New note\n\nStart writing…'
+    form.content =
+      '# New note\n\nStart writing…\n\nInline math: $E=mc^2$\n\nBlock math:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n'
     form.tags = ''
     form.isFavorite = false
     loaded.value = true
@@ -56,6 +65,84 @@ async function load() {
 
 onMounted(load)
 watch(() => props.id, load)
+
+function insertAtCursor(text: string) {
+  const el = editorEl.value
+  if (!el) {
+    form.content += text
+    return
+  }
+  const start = el.selectionStart
+  const end = el.selectionEnd
+  const before = form.content.slice(0, start)
+  const after = form.content.slice(end)
+  form.content = `${before}${text}${after}`
+  nextTick(() => {
+    const pos = start + text.length
+    el.focus()
+    el.setSelectionRange(pos, pos)
+  })
+}
+
+async function uploadImageFile(file: File) {
+  if (!file.type.startsWith('image/')) {
+    toast.error('Only image files are supported')
+    return
+  }
+  uploading.value = true
+  try {
+    const res = await attachmentsApi.upload(file)
+    const alt = file.name.replace(/\.[^.]+$/, '') || 'image'
+    insertAtCursor(`\n![${alt}](${res.url})\n`)
+    toast.success('Image attached')
+  } catch (e) {
+    toast.error(getErrorMessage(e))
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function onPaste(e: ClipboardEvent) {
+  const items = e.clipboardData?.items
+  if (!items) return
+  for (const item of Array.from(items)) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault()
+      const file = item.getAsFile()
+      if (file) await uploadImageFile(file)
+      return
+    }
+  }
+}
+
+function onFilePicked(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) void uploadImageFile(file)
+  input.value = ''
+}
+
+function onEditorScroll() {
+  if (syncingScroll.value || !editorEl.value || !previewEl.value) return
+  syncingScroll.value = true
+  const el = editorEl.value
+  const ratio = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)
+  previewEl.value.scrollTop = ratio * Math.max(0, previewEl.value.scrollHeight - previewEl.value.clientHeight)
+  requestAnimationFrame(() => {
+    syncingScroll.value = false
+  })
+}
+
+function onPreviewScroll() {
+  if (syncingScroll.value || !editorEl.value || !previewEl.value) return
+  syncingScroll.value = true
+  const el = previewEl.value
+  const ratio = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)
+  editorEl.value.scrollTop = ratio * Math.max(0, editorEl.value.scrollHeight - editorEl.value.clientHeight)
+  requestAnimationFrame(() => {
+    syncingScroll.value = false
+  })
+}
 
 async function save() {
   if (!form.subjectId || !form.title.trim() || !form.content.trim()) {
@@ -87,6 +174,23 @@ async function save() {
     saving.value = false
   }
 }
+
+function downloadMd() {
+  exportMarkdown(form.title || 'note', form.content)
+  toast.success('Markdown downloaded')
+}
+
+async function downloadPdf() {
+  exporting.value = true
+  try {
+    await exportPdf(form.title || 'note', form.content)
+    toast.success('PDF downloaded')
+  } catch (e) {
+    toast.error(getErrorMessage(e))
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -94,15 +198,30 @@ async function save() {
     <header class="page-header">
       <div>
         <h1>{{ isNew ? 'New note' : 'Edit note' }}</h1>
-        <p>Write in Markdown. Preview updates as you type.</p>
+        <p>Split Markdown editor with live preview, images, LaTeX, and export.</p>
       </div>
       <div class="btn-row">
+        <button class="btn btn-soft" type="button" :disabled="uploading" @click="fileInput?.click()">
+          {{ uploading ? 'Uploading…' : 'Upload image' }}
+        </button>
+        <button class="btn btn-ghost" type="button" @click="downloadMd">Export .md</button>
+        <button class="btn btn-ghost" type="button" :disabled="exporting" @click="downloadPdf">
+          {{ exporting ? 'PDF…' : 'Export PDF' }}
+        </button>
         <button class="btn" type="button" :disabled="saving" @click="save">
           {{ saving ? 'Saving…' : 'Save' }}
         </button>
         <button class="btn btn-ghost" type="button" @click="router.push('/notes')">Back</button>
       </div>
     </header>
+
+    <input
+      ref="fileInput"
+      type="file"
+      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+      class="hidden-input"
+      @change="onFilePicked"
+    />
 
     <LoadingBlock v-if="!loaded" />
 
@@ -126,16 +245,29 @@ async function save() {
           <input v-model="form.isFavorite" type="checkbox" />
           Favorite
         </label>
+        <p class="hint muted">Paste an image into the editor to upload and insert it. Use `$...$` or `$$...$$` for LaTeX.</p>
       </div>
 
       <div class="split">
         <div class="panel pane">
           <label for="content">Markdown</label>
-          <textarea id="content" v-model="form.content" rows="22" />
+          <textarea
+            id="content"
+            ref="editorEl"
+            v-model="form.content"
+            rows="22"
+            @paste="onPaste"
+            @scroll="onEditorScroll"
+          />
         </div>
         <div class="panel pane preview">
-          <label>Preview</label>
-          <div class="markdown-body" v-html="previewHtml" />
+          <label>Live preview</label>
+          <div
+            ref="previewEl"
+            class="markdown-body preview-scroll"
+            @scroll="onPreviewScroll"
+            v-html="previewHtml"
+          />
         </div>
       </div>
     </div>
@@ -147,10 +279,20 @@ async function save() {
   margin-bottom: 1rem;
 }
 
+.hint {
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.hidden-input {
+  display: none;
+}
+
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+  align-items: stretch;
 }
 
 .pane label {
@@ -161,21 +303,38 @@ async function save() {
   margin-bottom: 0.45rem;
 }
 
-.pane textarea {
+.pane textarea,
+.preview-scroll {
   width: 100%;
-  min-height: 28rem;
+  height: min(70vh, 36rem);
+  min-height: 22rem;
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 0.8rem;
   background: var(--bg-elevated);
-  resize: vertical;
+}
+
+.pane textarea {
+  resize: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92rem;
   line-height: 1.55;
 }
 
-.preview .markdown-body {
-  min-height: 28rem;
+.preview-scroll {
+  overflow: auto;
+}
+
+.preview-scroll :deep(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.preview-scroll :deep(.katex-display) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
 }
 
 .check {
@@ -188,6 +347,10 @@ async function save() {
 @media (max-width: 900px) {
   .split {
     grid-template-columns: 1fr;
+  }
+
+  .page-header .btn-row {
+    width: 100%;
   }
 }
 </style>

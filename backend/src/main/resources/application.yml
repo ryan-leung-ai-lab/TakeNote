@@ -7,6 +7,10 @@ spring:
     serialization:
       write-dates-as-timestamps: false
     default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: 8080
@@ -21,6 +25,9 @@ springdoc:
 takenote:
   cors:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  uploads:
+    dir: ./data/uploads
+    max-bytes: 5242880
 
 logging:
   level:

@@ -92,6 +92,8 @@ Edit username/password/URL in the profile YAML before switching away from SQLite
 | GET/POST | `/api/notes` | List (optional `subjectId`, `favorite`) / create |
 | GET/PUT/DELETE | `/api/notes/{id}` | Read / update / delete |
 | PATCH | `/api/notes/{id}/favorite` | Toggle favorite |
+| POST | `/api/attachments` | Upload note image (`multipart/form-data` field `file`) |
+| GET | `/api/attachments/{filename}` | Serve stored attachment |
 | GET/POST | `/api/flashcards` | List / create |
 | GET | `/api/flashcards/review` | Due cards (`subjectId` optional) |
 | POST | `/api/flashcards/{id}/review` | Body `{ "known": true\|false }` |
@@ -106,7 +108,7 @@ Pagination: Spring Data params `page`, `size`, `sort` on list endpoints.
 
 - **Dashboard** — subjects with counts & last activity
 - **Subjects** — CRUD + color picker
-- **Notes** — list, favorites, markdown editor/preview, tags
+- **Notes** — list, favorites, tags; split-pane live Markdown preview with KaTeX (`$…$` / `$$…$$`); paste/upload images (stored under `backend/data/uploads`); export Markdown or PDF
 - **Flashcards** — create/list
 - **Review** — front → reveal → know / don’t know
 - **Quizzes** — take quiz + score
@@ -129,5 +131,5 @@ Backend allows Vue dev origins `http://localhost:5173` and `http://127.0.0.1:517
 
 ## Stack
 
-- Backend: Spring Boot 3.2, Java 17+, JPA, Validation, springdoc OpenAPI, SQLite / Postgres / MySQL drivers
-- Frontend: Vue 3, Vite, TypeScript, Pinia, Vue Router, Axios, marked
+- Backend: Spring Boot 3.2, Java 17+, JPA, Validation, springdoc OpenAPI, SQLite / Postgres / MySQL drivers; note image uploads in `data/uploads`
+- Frontend: Vue 3, Vite, TypeScript, Pinia, Vue Router, Axios, marked, KaTeX, html2pdf.js
