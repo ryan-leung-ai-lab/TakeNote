@@ -183,14 +183,6 @@ p {
   letter-spacing: -0.04em;
 }
 
-.brand-tag {
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.62;
-  font-weight: 600;
-}
-
 .nav-links {
   display: flex;
   flex-direction: column;
