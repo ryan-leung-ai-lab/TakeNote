@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 
 @Component
 public class SampleDataLoader implements CommandLineRunner {
@@ -33,13 +34,22 @@ public class SampleDataLoader implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (subjectRepository.count() > 0) {
-            log.info("Sample data already present — skipping seed");
-            return;
+        if (subjectRepository.count() == 0) {
+            log.info("Seeding TakeNote sample data…");
+            seedFresh();
+        } else {
+            log.info("Ensuring multi-topic sample notes per subject…");
+            ensureTopicCatalog();
         }
 
-        log.info("Seeding TakeNote sample data…");
+        log.info("Subjects={}, notes={}, flashcards={}, quizzes={}",
+                subjectRepository.count(),
+                noteRepository.count(),
+                flashcardRepository.count(),
+                quizRepository.count());
+    }
 
+    private void seedFresh() {
         Subject cs = subjectRepository.save(Subject.builder()
                 .name("Computer Science")
                 .description("Algorithms, data structures, and system design fundamentals.")
@@ -61,74 +71,165 @@ public class SampleDataLoader implements CommandLineRunner {
                 .icon("languages")
                 .build());
 
-        Note bigO = noteRepository.save(Note.builder()
-                .subject(cs)
-                .title("Big-O Cheat Sheet")
-                .content("""
-                        # Big-O Notation
+        seedCsTopics(cs);
+        seedHistoryTopics(history);
+        seedJapaneseTopics(language);
+        seedFlashcardsAndQuiz(cs, history, language);
+    }
 
-                        | Complexity | Example |
-                        |---|---|
-                        | O(1) | Hash map lookup |
-                        | O(log n) | Binary search |
-                        | O(n) | Linear scan |
-                        | O(n log n) | Merge sort |
-                        | O(n²) | Nested loops |
+    /** Top-up missing sample topics when subjects already exist (dev DB). */
+    private void ensureTopicCatalog() {
+        findSubject("Computer Science").ifPresent(this::seedCsTopics);
+        findSubject("World History").ifPresent(this::seedHistoryTopics);
+        findSubject("Japanese").ifPresent(this::seedJapaneseTopics);
+    }
 
-                        Prefer **O(n log n)** or better for large inputs.
-                        """)
-                .tags("[\"algorithms\",\"complexity\"]")
-                .isFavorite(true)
-                .build());
+    private Optional<Subject> findSubject(String name) {
+        return subjectRepository.findAll().stream()
+                .filter(s -> name.equalsIgnoreCase(s.getName()))
+                .findFirst();
+    }
 
+    private void seedCsTopics(Subject cs) {
+        ensureNote(cs, "Big-O Cheat Sheet", """
+                # Big-O Notation
+
+                | Complexity | Example |
+                |---|---|
+                | O(1) | Hash map lookup |
+                | O(log n) | Binary search |
+                | O(n) | Linear scan |
+                | O(n log n) | Merge sort |
+                | O(n²) | Nested loops |
+
+                Prefer **O(n log n)** or better for large inputs.
+                """, "[\"algorithms\",\"complexity\"]", true);
+
+        ensureNote(cs, "Binary Search Trees", """
+                # BST Basics
+
+                - Left child < parent < right child
+                - Average search: O(log n)
+                - Worst case (skewed): O(n)
+
+                Balancing (AVL / Red-Black) keeps height logarithmic.
+                """, "[\"trees\",\"data-structures\"]", false);
+
+        ensureNote(cs, "Hash Maps", """
+                # Hash Maps
+
+                Average lookup/insert/delete: **O(1)**.
+
+                Watch for:
+                - Load factor and resizing
+                - Collision strategies (chaining vs open addressing)
+                - Hash quality
+                """, "[\"hashing\",\"data-structures\"]", false);
+
+        ensureNote(cs, "Graph Traversal", """
+                # BFS vs DFS
+
+                - **BFS** — shortest path in unweighted graphs; queue
+                - **DFS** — components, topological ideas; stack/recursion
+
+                Always track visited nodes to avoid cycles.
+                """, "[\"graphs\",\"algorithms\"]", false);
+    }
+
+    private void seedHistoryTopics(Subject history) {
+        ensureNote(history, "The Silk Road", """
+                # The Silk Road
+
+                A network of trade routes connecting East Asia and the Mediterranean.
+
+                **Key goods:** silk, spices, paper, ideas (Buddhism, technologies).
+
+                Peak influence: Han dynasty through the Mongol Empire era.
+                """, "[\"trade\",\"asia\"]", true);
+
+        ensureNote(history, "Roman Republic to Empire", """
+                # Rome: Republic → Empire
+
+                - Republic institutions (Senate, consuls)
+                - Civil wars and rise of Augustus
+                - Pax Romana and provincial administration
+                """, "[\"rome\",\"politics\"]", false);
+
+        ensureNote(history, "Age of Exploration", """
+                # Age of Exploration
+
+                Drivers: trade, technology (caravel, compass), rivalry.
+
+                Outcomes: Atlantic world, Columbian Exchange, colonial empires.
+                """, "[\"exploration\",\"global\"]", false);
+
+        ensureNote(history, "Industrial Revolution", """
+                # Industrial Revolution
+
+                - Steam power, factories, urbanization
+                - Labor and social change
+                - Global economic shifts in the 18th–19th centuries
+                """, "[\"industry\",\"modern\"]", false);
+    }
+
+    private void seedJapaneseTopics(Subject language) {
+        ensureNote(language, "て-form Uses", """
+                # て-form
+
+                Common uses:
+                1. Connecting actions: 食べて、寝る
+                2. Request: 見てください
+                3. Progressive: 食べている
+                """, "[\"grammar\",\"て-form\"]", false);
+
+        ensureNote(language, "Particles は vs が", """
+                # は vs が
+
+                - **は** — topic marker (“as for…”)
+                - **が** — subject / new information / emphasis
+
+                Example: 象は鼻が長い。
+                """, "[\"grammar\",\"particles\"]", true);
+
+        ensureNote(language, "Keigo Basics", """
+                # Keigo Basics
+
+                - 丁寧語 — polite (です／ます)
+                - 尊敬語 — honorific (toward others)
+                - 謙譲語 — humble (toward yourself)
+                """, "[\"keigo\",\"politeness\"]", false);
+
+        ensureNote(language, "Counters", """
+                # Common Counters
+
+                - つ — general small objects
+                - 人（にん） — people
+                - 本（ほん） — long thin objects
+                - 枚（まい） — flat objects
+                """, "[\"vocabulary\",\"counters\"]", false);
+    }
+
+    private void ensureNote(Subject subject, String title, String content, String tagsJson, boolean favorite) {
+        if (noteRepository.existsBySubjectIdAndTitle(subject.getId(), title)) {
+            return;
+        }
         noteRepository.save(Note.builder()
-                .subject(cs)
-                .title("Binary Search Trees")
-                .content("""
-                        # BST Basics
-
-                        - Left child < parent < right child
-                        - Average search: O(log n)
-                        - Worst case (skewed): O(n)
-
-                        Balancing (AVL / Red-Black) keeps height logarithmic.
-                        """)
-                .tags("[\"trees\",\"data-structures\"]")
-                .isFavorite(false)
+                .subject(subject)
+                .title(title)
+                .content(content)
+                .tags(tagsJson)
+                .isFavorite(favorite)
                 .build());
+    }
 
-        noteRepository.save(Note.builder()
-                .subject(history)
-                .title("The Silk Road")
-                .content("""
-                        # The Silk Road
-
-                        A network of trade routes connecting East Asia and the Mediterranean.
-
-                        **Key goods:** silk, spices, paper, ideas (Buddhism, technologies).
-
-                        Peak influence: Han dynasty through the Mongol Empire era.
-                        """)
-                .tags("[\"trade\",\"asia\"]")
-                .isFavorite(true)
-                .build());
-
-        noteRepository.save(Note.builder()
-                .subject(language)
-                .title("て-form Uses")
-                .content("""
-                        # て-form
-
-                        Common uses:
-                        1. Connecting actions: 食べて、寝る
-                        2. Request: 見てください
-                        3. Progressive: 食べている
-                        """)
-                .tags("[\"grammar\",\"て-form\"]")
-                .isFavorite(false)
-                .build());
-
+    private void seedFlashcardsAndQuiz(Subject cs, Subject history, Subject language) {
         Instant now = Instant.now();
+
+        Note bigO = noteRepository.findBySubjectId(cs.getId(), org.springframework.data.domain.Pageable.unpaged())
+                .getContent().stream()
+                .filter(n -> "Big-O Cheat Sheet".equals(n.getTitle()))
+                .findFirst()
+                .orElse(null);
 
         flashcardRepository.save(Flashcard.builder()
                 .subject(cs)
@@ -194,11 +295,5 @@ public class SampleDataLoader implements CommandLineRunner {
                 .build());
 
         quizRepository.save(quiz);
-
-        log.info("Seeded {} subjects, {} notes, {} flashcards, {} quizzes",
-                subjectRepository.count(),
-                noteRepository.count(),
-                flashcardRepository.count(),
-                quizRepository.count());
     }
 }

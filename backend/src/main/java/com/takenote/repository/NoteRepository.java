@@ -17,6 +17,8 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     long countBySubjectId(Long subjectId);
 
+    boolean existsBySubjectIdAndTitle(Long subjectId, String title);
+
     @Query("""
             SELECT n FROM Note n
             WHERE LOWER(n.title) LIKE LOWER(CONCAT('%', :q, '%'))

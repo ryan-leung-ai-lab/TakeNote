@@ -47,7 +47,7 @@ const noteGroups = computed<NoteGroup[]>(() => {
   const pushGroup = (id: number, name: string, color: string) => {
     const list = bySubject.get(id)
     if (!list?.length) return
-    list.sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))
+    list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
     groups.push({ subjectId: id, name, color, notes: list })
     seen.add(id)
   }
@@ -116,7 +116,7 @@ async function remove(id: number) {
       <div>
         <h1>Notes</h1>
         <p>
-          Markdown notes grouped by subject
+          Topics grouped by subject
           <span v-if="subjectName"> — {{ subjectName }}</span>.
         </p>
       </div>
@@ -151,21 +151,23 @@ async function remove(id: number) {
         <header class="group-heading">
           <span class="subject-dot" :style="{ background: group.color }" aria-hidden="true" />
           <h2>{{ group.name }}</h2>
-          <span class="muted count">{{ group.notes.length }} note{{ group.notes.length === 1 ? '' : 's' }}</span>
+          <span class="muted count">
+            {{ group.notes.length }} topic{{ group.notes.length === 1 ? '' : 's' }}
+          </span>
         </header>
 
-        <div class="note-list">
-          <article v-for="n in group.notes" :key="n.id" class="panel note-row">
-            <div>
-              <RouterLink :to="`/notes/${n.id}`">
-                <h3>{{ n.title }}</h3>
+        <div class="panel topic-panel">
+          <article v-for="n in group.notes" :key="n.id" class="note-row">
+            <div class="topic-main">
+              <RouterLink class="topic-title" :to="`/notes/${n.id}`">
+                {{ n.title }}
               </RouterLink>
-              <p class="muted meta">Updated {{ new Date(n.updatedAt).toLocaleString() }}</p>
-              <div v-if="n.tags.length" class="tags">
+              <div class="topic-meta">
+                <span class="muted">Updated {{ new Date(n.updatedAt).toLocaleString() }}</span>
                 <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
               </div>
             </div>
-            <div class="btn-row">
+            <div class="btn-row topic-actions">
               <button class="btn btn-soft" type="button" @click="toggleFav(n.id)">
                 {{ n.isFavorite ? '★ Favorited' : '☆ Favorite' }}
               </button>
@@ -199,7 +201,7 @@ async function remove(id: number) {
 .groups {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 1.55rem;
 }
 
 .subject-group {
@@ -208,55 +210,86 @@ async function remove(id: number) {
 
 .group-heading {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 0.75rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.7rem;
+  margin-bottom: 0.65rem;
   padding: 0 0.15rem;
 }
 
 .group-heading h2 {
-  font-size: 1.28rem;
+  font-size: 1.3rem;
   letter-spacing: -0.03em;
 }
 
 .group-heading .count {
-  font-size: 0.82rem;
-  font-weight: 600;
-  margin-left: 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 650;
 }
 
-.note-list {
+.topic-panel {
+  padding: 0.2rem 0.35rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
 }
 
 .note-row {
   display: flex;
   justify-content: space-between;
-  gap: 1.1rem;
+  gap: 0.85rem 1rem;
   align-items: center;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  padding: 0.72rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s ease;
+}
+
+.note-row:last-child {
+  border-bottom: none;
 }
 
 .note-row:hover {
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
-  transform: translateY(-2px);
+  background: var(--accent-soft);
 }
 
-.note-row h3 {
-  font-size: 1.08rem;
+.topic-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
 }
 
-.meta {
-  font-size: 0.85rem;
-  margin: 0.3rem 0 0.45rem;
+.topic-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-.tags {
+.topic-title:hover {
+  color: var(--accent);
+}
+
+.topic-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+.topic-actions {
+  flex-shrink: 0;
+}
+
+.topic-actions .btn {
+  padding: 0.42rem 0.75rem;
+  font-size: 0.88rem;
 }
 
 @media (max-width: 700px) {
@@ -264,6 +297,10 @@ async function remove(id: number) {
   .note-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .topic-actions {
+    width: 100%;
   }
 }
 </style>
