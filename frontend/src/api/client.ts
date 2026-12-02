@@ -4,6 +4,7 @@ import type {
   Flashcard,
   FlashcardRequest,
   Note,
+  NoteReorderRequest,
   NoteRequest,
   PageResponse,
   Quiz,
@@ -59,6 +60,8 @@ export const notesApi = {
   create: (body: NoteRequest) => api.post<Note>('/notes', body).then((r) => r.data),
   update: (id: number, body: NoteRequest) => api.put<Note>(`/notes/${id}`, body).then((r) => r.data),
   toggleFavorite: (id: number) => api.patch<Note>(`/notes/${id}/favorite`).then((r) => r.data),
+  togglePin: (id: number) => api.patch<Note>(`/notes/${id}/pin`).then((r) => r.data),
+  reorder: (body: NoteReorderRequest) => api.put<Note[]>('/notes/reorder', body).then((r) => r.data),
   remove: (id: number) => api.delete(`/notes/${id}`),
 }
 

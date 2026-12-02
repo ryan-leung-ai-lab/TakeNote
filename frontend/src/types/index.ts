@@ -36,6 +36,8 @@ export interface Note {
   content: string
   tags: string[]
   isFavorite: boolean
+  isPinned: boolean
+  sortOrder: number
   createdAt: string
   updatedAt: string
 }
@@ -46,6 +48,8 @@ export interface NoteSummary {
   title: string
   tags: string[]
   isFavorite: boolean
+  isPinned: boolean
+  sortOrder: number
   updatedAt: string
 }
 
@@ -55,6 +59,13 @@ export interface NoteRequest {
   content: string
   tags?: string[]
   isFavorite?: boolean
+  isPinned?: boolean
+  sortOrder?: number
+}
+
+export interface NoteReorderRequest {
+  subjectId: number
+  orderedIds: number[]
 }
 
 export interface Flashcard {

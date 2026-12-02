@@ -10,6 +10,14 @@ export const useNotesStore = defineStore('notes', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
+  function upsertMany(updated: Note[]) {
+    const byId = new Map(updated.map((n) => [n.id, n]))
+    items.value = items.value.map((n) => byId.get(n.id) ?? n)
+    for (const n of updated) {
+      if (!items.value.some((x) => x.id === n.id)) items.value.push(n)
+    }
+  }
+
   async function fetchList(params?: { subjectId?: number; favorite?: boolean }) {
     loading.value = true
     error.value = null
@@ -62,6 +70,19 @@ export const useNotesStore = defineStore('notes', () => {
     return note
   }
 
+  async function togglePin(id: number) {
+    const note = await notesApi.togglePin(id)
+    items.value = items.value.map((n) => (n.id === id ? note : n))
+    if (current.value?.id === id) current.value = note
+    return note
+  }
+
+  async function reorder(subjectId: number, orderedIds: number[]) {
+    const updated = await notesApi.reorder({ subjectId, orderedIds })
+    upsertMany(updated)
+    return updated
+  }
+
   async function remove(id: number) {
     await notesApi.remove(id)
     items.value = items.value.filter((n) => n.id !== id)
@@ -69,5 +90,18 @@ export const useNotesStore = defineStore('notes', () => {
     useToastStore().success('Note deleted')
   }
 
-  return { items, current, loading, error, fetchList, fetchOne, create, update, toggleFavorite, remove }
+  return {
+    items,
+    current,
+    loading,
+    error,
+    fetchList,
+    fetchOne,
+    create,
+    update,
+    toggleFavorite,
+    togglePin,
+    reorder,
+    remove,
+  }
 })

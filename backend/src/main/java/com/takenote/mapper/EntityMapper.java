@@ -57,6 +57,8 @@ public class EntityMapper {
                 note.getContent(),
                 parseTags(note.getTags()),
                 note.isFavorite(),
+                note.isPinned(),
+                note.getSortOrder(),
                 note.getCreatedAt(),
                 note.getUpdatedAt()
         );
@@ -69,6 +71,8 @@ public class EntityMapper {
                 note.getTitle(),
                 parseTags(note.getTags()),
                 note.isFavorite(),
+                note.isPinned(),
+                note.getSortOrder(),
                 note.getUpdatedAt()
         );
     }

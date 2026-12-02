@@ -19,6 +19,9 @@ const subjectId = ref<number | undefined>(
   route.query.subjectId ? Number(route.query.subjectId) : undefined,
 )
 const favoritesOnly = ref(false)
+const dragNoteId = ref<number | null>(null)
+const dragSubjectId = ref<number | null>(null)
+const dropTargetId = ref<number | null>(null)
 
 const subjectName = computed(() => {
   if (!subjectId.value) return null
@@ -32,7 +35,15 @@ interface NoteGroup {
   notes: Note[]
 }
 
-/** Group notes under subject headings; respect subject filter order from Subjects list. */
+function compareTopics(a: Note, b: Note) {
+  const pinA = a.isPinned ? 1 : 0
+  const pinB = b.isPinned ? 1 : 0
+  if (pinA !== pinB) return pinB - pinA
+  if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder
+  return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+}
+
+/** Group notes under subject headings; pinned first, then sortOrder. */
 const noteGroups = computed<NoteGroup[]>(() => {
   const bySubject = new Map<number, Note[]>()
   for (const n of notes.items) {
@@ -47,7 +58,7 @@ const noteGroups = computed<NoteGroup[]>(() => {
   const pushGroup = (id: number, name: string, color: string) => {
     const list = bySubject.get(id)
     if (!list?.length) return
-    list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
+    list.sort(compareTopics)
     groups.push({ subjectId: id, name, color, notes: list })
     seen.add(id)
   }
@@ -100,6 +111,14 @@ async function toggleFav(id: number) {
   }
 }
 
+async function togglePin(id: number) {
+  try {
+    await notes.togglePin(id)
+  } catch (e) {
+    toast.error(getErrorMessage(e))
+  }
+}
+
 async function remove(id: number) {
   if (!confirm('Delete this note?')) return
   try {
@@ -118,9 +137,75 @@ async function onFavoriteClick(e: Event, id: number) {
   await toggleFav(id)
 }
 
+async function onPinClick(e: Event, id: number) {
+  e.stopPropagation()
+  await togglePin(id)
+}
+
 async function onDeleteClick(e: Event, id: number) {
   e.stopPropagation()
   await remove(id)
+}
+
+function onDragHandlePointer(e: Event) {
+  e.stopPropagation()
+}
+
+function onDragStart(e: DragEvent, note: Note) {
+  e.stopPropagation()
+  dragNoteId.value = note.id
+  dragSubjectId.value = note.subjectId
+  e.dataTransfer?.setData('text/plain', String(note.id))
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+
+function onDragEnd() {
+  dragNoteId.value = null
+  dragSubjectId.value = null
+  dropTargetId.value = null
+}
+
+function onDragOver(e: DragEvent, note: Note) {
+  if (dragSubjectId.value !== note.subjectId || dragNoteId.value == null) return
+  e.preventDefault()
+  e.stopPropagation()
+  dropTargetId.value = note.id
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+}
+
+async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
+  e.preventDefault()
+  e.stopPropagation()
+  const fromId = dragNoteId.value
+  if (fromId == null || dragSubjectId.value !== group.subjectId || fromId === target.id) {
+    onDragEnd()
+    return
+  }
+
+  const ordered = group.notes.map((n) => n.id)
+  const fromIndex = ordered.indexOf(fromId)
+  const toIndex = ordered.indexOf(target.id)
+  if (fromIndex < 0 || toIndex < 0) {
+    onDragEnd()
+    return
+  }
+  ordered.splice(fromIndex, 1)
+  ordered.splice(toIndex, 0, fromId)
+
+  // Optimistic local sortOrder so UI updates immediately
+  ordered.forEach((id, index) => {
+    const note = notes.items.find((n) => n.id === id)
+    if (note) note.sortOrder = index * 10
+  })
+
+  try {
+    await notes.reorder(group.subjectId, ordered)
+  } catch (err) {
+    toast.error(getErrorMessage(err))
+    await load()
+  } finally {
+    onDragEnd()
+  }
 }
 </script>
 
@@ -129,10 +214,6 @@ async function onDeleteClick(e: Event, id: number) {
     <header class="page-header">
       <div>
         <h1>Notes</h1>
-        <p>
-          Topics grouped by subject
-          <span v-if="subjectName"> — {{ subjectName }}</span>.
-        </p>
       </div>
       <RouterLink class="btn" to="/notes/new">New note</RouterLink>
     </header>
@@ -180,20 +261,52 @@ async function onDeleteClick(e: Event, id: number) {
             v-for="n in group.notes"
             :key="n.id"
             class="note-row"
+            :class="{
+              pinned: n.isPinned,
+              dragging: dragNoteId === n.id,
+              'drop-target': dropTargetId === n.id && dragNoteId !== n.id,
+            }"
             role="link"
             tabindex="0"
             :aria-label="`Open ${n.title}`"
             @click="openNote(n.id)"
             @keydown.enter.prevent="openNote(n.id)"
             @keydown.space.prevent="openNote(n.id)"
+            @dragover="onDragOver($event, n)"
+            @drop="onDrop($event, n, group)"
           >
             <div class="topic-main">
-              <h3 class="topic-title">{{ n.title }}</h3>
+              <div class="title-row">
+                <h3 class="topic-title">{{ n.title }}</h3>
+                <span v-if="n.isPinned" class="pin-badge" title="Pinned" aria-hidden="true">📌</span>
+              </div>
               <div v-if="n.tags.length" class="topic-meta">
                 <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
               </div>
             </div>
             <div class="btn-row topic-actions">
+              <button
+                class="btn btn-ghost icon-btn drag-handle"
+                type="button"
+                draggable="true"
+                aria-label="Drag to reorder"
+                title="Drag to reorder"
+                @click="onDragHandlePointer"
+                @pointerdown="onDragHandlePointer"
+                @dragstart="onDragStart($event, n)"
+                @dragend="onDragEnd"
+              >
+                <span aria-hidden="true">⠿</span>
+              </button>
+              <button
+                class="btn btn-soft icon-btn"
+                type="button"
+                :aria-label="n.isPinned ? 'Unpin' : 'Pin'"
+                :title="n.isPinned ? 'Unpin' : 'Pin'"
+                @click="onPinClick($event, n.id)"
+              >
+                <span aria-hidden="true">{{ n.isPinned ? '📌' : '📍' }}</span>
+              </button>
               <button
                 class="btn btn-soft icon-btn"
                 type="button"
@@ -318,10 +431,24 @@ async function onDeleteClick(e: Event, id: number) {
   border: 1px solid var(--border);
   box-shadow: none;
   background: var(--bg-elevated);
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: background 100ms ease, border-color 100ms ease, opacity 100ms ease;
   min-width: 0;
   height: 100%;
   cursor: pointer;
+}
+
+.note-row.pinned {
+  border-color: color-mix(in srgb, var(--warm) 45%, var(--border));
+  background: color-mix(in srgb, var(--warm-soft) 55%, var(--bg-elevated));
+}
+
+.note-row.dragging {
+  opacity: 0.45;
+}
+
+.note-row.drop-target {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .note-row:hover,
@@ -339,6 +466,12 @@ async function onDeleteClick(e: Event, id: number) {
   flex: 1;
 }
 
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
 .topic-title {
   margin: 0;
   font-family: var(--font-display);
@@ -346,6 +479,13 @@ async function onDeleteClick(e: Event, id: number) {
   font-size: 1.02rem;
   letter-spacing: -0.02em;
   line-height: 1.25;
+  min-width: 0;
+}
+
+.pin-badge {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  line-height: 1.2;
 }
 
 .note-row:hover .topic-title,
@@ -363,7 +503,7 @@ async function onDeleteClick(e: Event, id: number) {
 
 .topic-actions {
   margin-top: auto;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .topic-actions .icon-btn {
@@ -375,6 +515,15 @@ async function onDeleteClick(e: Event, id: number) {
   font-size: 1rem;
   line-height: 1;
   border-radius: 8px;
+}
+
+.drag-handle {
+  cursor: grab;
+  color: var(--text-muted);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
 }
 
 @media (max-width: 1280px) {

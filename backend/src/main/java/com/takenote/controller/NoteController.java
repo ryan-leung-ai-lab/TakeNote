@@ -12,6 +12,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/notes")
 @Tag(name = "Notes")
@@ -52,6 +54,18 @@ public class NoteController {
     @PatchMapping("/{id}/favorite")
     public NoteDtos.NoteResponse toggleFavorite(@PathVariable Long id) {
         return noteService.toggleFavorite(id);
+    }
+
+    @PatchMapping("/{id}/pin")
+    @Operation(summary = "Toggle pinned state (pinned topics sort first within a subject)")
+    public NoteDtos.NoteResponse togglePin(@PathVariable Long id) {
+        return noteService.togglePin(id);
+    }
+
+    @PutMapping("/reorder")
+    @Operation(summary = "Persist manual topic order within a subject")
+    public List<NoteDtos.NoteResponse> reorder(@Valid @RequestBody NoteDtos.ReorderRequest request) {
+        return noteService.reorder(request);
     }
 
     @DeleteMapping("/{id}")

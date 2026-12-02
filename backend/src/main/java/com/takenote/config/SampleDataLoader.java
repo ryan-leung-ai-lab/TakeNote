@@ -41,6 +41,7 @@ public class SampleDataLoader implements CommandLineRunner {
             log.info("Ensuring multi-topic sample notes per subject…");
             ensureTopicCatalog();
         }
+        ensureSortOrders();
 
         log.info("Subjects={}, notes={}, flashcards={}, quizzes={}",
                 subjectRepository.count(),
@@ -209,16 +210,37 @@ public class SampleDataLoader implements CommandLineRunner {
                 """, "[\"vocabulary\",\"counters\"]", false);
     }
 
+    /** Assign sequential sortOrder when notes still share the default 0. */
+    private void ensureSortOrders() {
+        for (Subject subject : subjectRepository.findAll()) {
+            var notes = noteRepository.findBySubjectId(subject.getId(), org.springframework.data.domain.Pageable.unpaged())
+                    .getContent();
+            if (notes.size() <= 1) continue;
+            boolean allZero = notes.stream().allMatch(n -> n.getSortOrder() == 0);
+            if (!allZero) continue;
+            notes.sort((a, b) -> a.getTitle().compareToIgnoreCase(b.getTitle()));
+            int i = 0;
+            for (Note note : notes) {
+                note.setSortOrder(i * 10);
+                noteRepository.save(note);
+                i++;
+            }
+        }
+    }
+
     private void ensureNote(Subject subject, String title, String content, String tagsJson, boolean favorite) {
         if (noteRepository.existsBySubjectIdAndTitle(subject.getId(), title)) {
             return;
         }
+        int nextOrder = (int) noteRepository.countBySubjectId(subject.getId()) * 10;
         noteRepository.save(Note.builder()
                 .subject(subject)
                 .title(title)
                 .content(content)
                 .tags(tagsJson)
                 .isFavorite(favorite)
+                .pinned(false)
+                .sortOrder(nextOrder)
                 .build());
     }
 

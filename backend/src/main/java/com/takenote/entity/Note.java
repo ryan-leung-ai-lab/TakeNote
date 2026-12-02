@@ -14,6 +14,7 @@ import java.time.Instant;
 @Table(name = "notes", indexes = {
         @Index(name = "idx_note_subject", columnList = "subject_id"),
         @Index(name = "idx_note_favorite", columnList = "is_favorite"),
+        @Index(name = "idx_note_pinned", columnList = "is_pinned"),
         @Index(name = "idx_note_title", columnList = "title")
 })
 @Getter
@@ -48,6 +49,16 @@ public class Note {
     @Column(name = "is_favorite", nullable = false)
     @Builder.Default
     private boolean isFavorite = false;
+
+    /** Pinned topics float to the top within a subject (separate from favorite). */
+    @Column(name = "is_pinned", nullable = false)
+    @Builder.Default
+    private boolean pinned = false;
+
+    /** Manual order within a subject (lower = earlier). */
+    @Column(name = "sort_order", nullable = false)
+    @Builder.Default
+    private int sortOrder = 0;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
