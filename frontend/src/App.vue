@@ -21,6 +21,7 @@ const links = [
   { to: '/review', label: 'Review', icon: '↻' },
   { to: '/quizzes', label: 'Quizzes', icon: '▣' },
   { to: '/search', label: 'Search', icon: '⌕' },
+  { to: '/export', label: 'Batch Export', icon: '⇩' },
 ]
 
 function isActive(path: string) {

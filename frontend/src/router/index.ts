@@ -19,6 +19,7 @@ const router = createRouter({
     { path: '/quizzes', name: 'quizzes', component: () => import('@/views/QuizzesView.vue') },
     { path: '/quizzes/:id', name: 'quiz-take', component: () => import('@/views/QuizTakeView.vue'), props: true },
     { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue') },
+    { path: '/export', name: 'batch-export', component: () => import('@/views/BatchExportView.vue') },
   ],
   scrollBehavior() {
     return { top: 0 }

@@ -55,11 +55,98 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
 
-/** Build an on-DOM host that mirrors the live Markdown preview (incl. KaTeX). */
-function buildExportHost(title: string, content: string): HTMLDivElement {
-  const heading = String(title ?? '').trim() || 'Untitled'
-  const bodyHtml = renderMarkdown(String(content ?? ''))
+export type ExportNoteSection = {
+  title: string
+  content: string
+  subjectName?: string
+}
 
+const EXPORT_STYLE = `
+  [data-takenote-pdf-export] * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+  }
+  [data-takenote-pdf-export] h1.export-title {
+    font-family: 'Syne', 'Avenir Next', sans-serif;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    margin: 0 0 18px;
+    color: #152033;
+  }
+  [data-takenote-pdf-export] .export-subject {
+    font-family: 'Figtree', 'Segoe UI', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5a6a80;
+    margin: 0 0 8px;
+  }
+  [data-takenote-pdf-export] .export-sep {
+    border: none;
+    border-top: 1px solid rgba(21, 32, 51, 0.14);
+    margin: 36px 0 28px;
+  }
+  [data-takenote-pdf-export] .markdown-body {
+    font-family: 'Figtree', 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    color: #152033;
+  }
+  [data-takenote-pdf-export] .markdown-body h1,
+  [data-takenote-pdf-export] .markdown-body h2,
+  [data-takenote-pdf-export] .markdown-body h3 {
+    font-family: 'Syne', 'Avenir Next', sans-serif;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin: 1.05rem 0 0.55rem;
+    color: #152033;
+  }
+  [data-takenote-pdf-export] .markdown-body h1 { font-size: 1.55em; }
+  [data-takenote-pdf-export] .markdown-body h2 { font-size: 1.28em; }
+  [data-takenote-pdf-export] .markdown-body h3 { font-size: 1.12em; }
+  [data-takenote-pdf-export] .markdown-body p,
+  [data-takenote-pdf-export] .markdown-body ul,
+  [data-takenote-pdf-export] .markdown-body ol { margin: 0.6rem 0; }
+  [data-takenote-pdf-export] .markdown-body code {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    background: rgba(42, 111, 151, 0.1);
+    padding: 0.1rem 0.35rem;
+    border-radius: 6px;
+    font-size: 0.92em;
+  }
+  [data-takenote-pdf-export] .markdown-body pre {
+    background: #f3f6fb;
+    border: 1px solid rgba(21, 32, 51, 0.1);
+    border-radius: 10px;
+    padding: 0.95rem;
+    overflow: auto;
+  }
+  /* Keep KaTeX sharp: slightly larger + avoid transform blur */
+  [data-takenote-pdf-export] .markdown-body .katex {
+    font-size: 1.22em;
+    text-rendering: geometricPrecision;
+  }
+  [data-takenote-pdf-export] .markdown-body .katex-display {
+    margin: 1.1em 0;
+    overflow: visible;
+    padding: 0.4rem 0;
+  }
+  [data-takenote-pdf-export] .markdown-body .katex *,
+  [data-takenote-pdf-export] .markdown-body .katex-display * {
+    transform: none !important;
+    -webkit-font-smoothing: antialiased;
+  }
+  [data-takenote-pdf-export] .markdown-body img {
+    max-width: 100%;
+    height: auto;
+  }
+`
+
+function createExportHostShell(): HTMLDivElement {
   const host = document.createElement('div')
   host.setAttribute('data-takenote-pdf-export', '1')
   host.setAttribute('aria-hidden', 'true')
@@ -89,88 +176,50 @@ function buildExportHost(title: string, content: string): HTMLDivElement {
   ].join(';')
 
   const style = document.createElement('style')
-  style.textContent = `
-    [data-takenote-pdf-export] * {
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      text-rendering: geometricPrecision;
-    }
-    [data-takenote-pdf-export] h1.export-title {
-      font-family: 'Syne', 'Avenir Next', sans-serif;
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.2;
-      margin: 0 0 18px;
-      color: #152033;
-    }
-    [data-takenote-pdf-export] .markdown-body {
-      font-family: 'Figtree', 'Segoe UI', sans-serif;
-      font-size: 16px;
-      line-height: 1.65;
-      color: #152033;
-    }
-    [data-takenote-pdf-export] .markdown-body h1,
-    [data-takenote-pdf-export] .markdown-body h2,
-    [data-takenote-pdf-export] .markdown-body h3 {
-      font-family: 'Syne', 'Avenir Next', sans-serif;
-      letter-spacing: -0.02em;
-      line-height: 1.25;
-      margin: 1.05rem 0 0.55rem;
-      color: #152033;
-    }
-    [data-takenote-pdf-export] .markdown-body h1 { font-size: 1.55em; }
-    [data-takenote-pdf-export] .markdown-body h2 { font-size: 1.28em; }
-    [data-takenote-pdf-export] .markdown-body h3 { font-size: 1.12em; }
-    [data-takenote-pdf-export] .markdown-body p,
-    [data-takenote-pdf-export] .markdown-body ul,
-    [data-takenote-pdf-export] .markdown-body ol { margin: 0.6rem 0; }
-    [data-takenote-pdf-export] .markdown-body code {
-      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-      background: rgba(42, 111, 151, 0.1);
-      padding: 0.1rem 0.35rem;
-      border-radius: 6px;
-      font-size: 0.92em;
-    }
-    [data-takenote-pdf-export] .markdown-body pre {
-      background: #f3f6fb;
-      border: 1px solid rgba(21, 32, 51, 0.1);
-      border-radius: 10px;
-      padding: 0.95rem;
-      overflow: auto;
-    }
-    /* Keep KaTeX sharp: slightly larger + avoid transform blur */
-    [data-takenote-pdf-export] .markdown-body .katex {
-      font-size: 1.22em;
-      text-rendering: geometricPrecision;
-    }
-    [data-takenote-pdf-export] .markdown-body .katex-display {
-      margin: 1.1em 0;
-      overflow: visible;
-      padding: 0.4rem 0;
-    }
-    [data-takenote-pdf-export] .markdown-body .katex *,
-    [data-takenote-pdf-export] .markdown-body .katex-display * {
-      transform: none !important;
-      -webkit-font-smoothing: antialiased;
-    }
-    [data-takenote-pdf-export] .markdown-body img {
-      max-width: 100%;
-      height: auto;
-    }
-  `
+  style.textContent = EXPORT_STYLE
   host.appendChild(style)
+  return host
+}
 
+function appendExportSection(host: HTMLDivElement, section: ExportNoteSection, index: number) {
+  if (index > 0) {
+    const hr = document.createElement('hr')
+    hr.className = 'export-sep'
+    host.appendChild(hr)
+  }
+
+  const subject = String(section.subjectName ?? '').trim()
+  if (subject) {
+    const meta = document.createElement('p')
+    meta.className = 'export-subject'
+    meta.textContent = subject
+    host.appendChild(meta)
+  }
+
+  const heading = String(section.title ?? '').trim() || 'Untitled'
   const h1 = document.createElement('h1')
   h1.className = 'export-title'
   h1.textContent = heading
   host.appendChild(h1)
 
+  const bodyHtml = renderMarkdown(String(section.content ?? ''))
   const body = document.createElement('div')
   body.className = 'markdown-body'
   body.innerHTML = bodyHtml || `<p>${escapeHtml('(No body content)')}</p>`
   host.appendChild(body)
+}
 
+/** Build an on-DOM host that mirrors the live Markdown preview (incl. KaTeX). */
+function buildExportHost(title: string, content: string): HTMLDivElement {
+  const host = createExportHostShell()
+  appendExportSection(host, { title, content }, 0)
+  return host
+}
+
+/** Build a multi-note host for batch PDF (same KaTeX pipeline as single export). */
+function buildBatchExportHost(sections: ExportNoteSection[]): HTMLDivElement {
+  const host = createExportHostShell()
+  sections.forEach((section, index) => appendExportSection(host, section, index))
   return host
 }
 
@@ -300,6 +349,40 @@ export async function buildPdfBlob(title: string, content: string): Promise<Blob
     await waitForExportFonts(host)
     const canvas = await html2canvas(host, captureOptions(host))
     return canvasToPdf(canvas).output('blob')
+  } finally {
+    host.remove()
+  }
+}
+
+/**
+ * Export multiple notes as one combined PDF (KaTeX-capable, same capture pipeline).
+ * Sections appear in order with subject labels and separators.
+ */
+export async function exportBatchPdf(
+  sections: ExportNoteSection[],
+  filename = 'batch-export',
+): Promise<void> {
+  if (!sections.length) {
+    throw new Error('Select at least one note to export')
+  }
+
+  const host = buildBatchExportHost(sections)
+  document.body.appendChild(host)
+
+  try {
+    await waitForExportFonts(host)
+
+    const canvas = await html2canvas(host, captureOptions(host))
+    if (canvas.width < 10 || canvas.height < 10) {
+      throw new Error('PDF capture produced an empty canvas')
+    }
+
+    const pdf = canvasToPdf(canvas)
+    const blob = pdf.output('blob')
+    if (!(blob instanceof Blob) || blob.size < 500) {
+      throw new Error('PDF export produced an empty file')
+    }
+    downloadBlob(blob, safeFilename(filename, 'pdf'))
   } finally {
     host.remove()
   }
