@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
@@ -56,12 +56,45 @@ interface NoteGroup {
   notes: Note[]
 }
 
+const PAGE_SIZE = 2
+/** 1-based page index per subject group. */
+const groupPage = reactive<Record<number, number>>({})
+
 function compareTopics(a: Note, b: Note) {
   const pinA = a.isPinned ? 1 : 0
   const pinB = b.isPinned ? 1 : 0
   if (pinA !== pinB) return pinB - pinA
   if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder
   return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+}
+
+function totalPages(count: number) {
+  return Math.max(1, Math.ceil(count / PAGE_SIZE))
+}
+
+function pageFor(subjectKey: number) {
+  return groupPage[subjectKey] ?? 1
+}
+
+function setPage(subjectKey: number, page: number, noteCount: number) {
+  const clamped = Math.min(Math.max(1, page), totalPages(noteCount))
+  groupPage[subjectKey] = clamped
+}
+
+function pageNumbers(noteCount: number) {
+  return Array.from({ length: totalPages(noteCount) }, (_, i) => i + 1)
+}
+
+function pagedNotes(group: NoteGroup) {
+  const page = Math.min(pageFor(group.subjectId), totalPages(group.notes.length))
+  const start = (page - 1) * PAGE_SIZE
+  return group.notes.slice(start, start + PAGE_SIZE)
+}
+
+function resetGroupPages() {
+  for (const key of Object.keys(groupPage)) {
+    delete groupPage[Number(key)]
+  }
 }
 
 /** Group notes under subject headings; pinned first, then sortOrder. */
@@ -158,8 +191,18 @@ watch(
 )
 
 watch([subjectId, favoritesOnly], () => {
+  resetGroupPages()
   syncRoute()
   load()
+})
+
+watch(noteGroups, (groups) => {
+  for (const group of groups) {
+    const total = totalPages(group.notes.length)
+    if (pageFor(group.subjectId) > total) {
+      groupPage[group.subjectId] = total
+    }
+  }
 })
 
 async function toggleFav(id: number) {
@@ -344,7 +387,7 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
 
         <div class="panel topic-panel">
           <article
-            v-for="n in group.notes"
+            v-for="n in pagedNotes(group)"
             :key="n.id"
             class="note-row"
             :class="{
@@ -414,6 +457,25 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
             </div>
           </article>
         </div>
+
+        <nav
+          v-if="group.notes.length > PAGE_SIZE"
+          class="group-pager"
+          :aria-label="`${group.name} topic pages`"
+        >
+          <button
+            v-for="p in pageNumbers(group.notes.length)"
+            :key="p"
+            type="button"
+            class="page-btn"
+            :class="{ active: pageFor(group.subjectId) === p }"
+            :aria-label="`Page ${p}`"
+            :aria-current="pageFor(group.subjectId) === p ? 'page' : undefined"
+            @click="setPage(group.subjectId, p, group.notes.length)"
+          >
+            {{ p }}
+          </button>
+        </nav>
       </section>
     </div>
   </section>
@@ -562,6 +624,50 @@ async function onDrop(e: DragEvent, target: Note, group: NoteGroup) {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.7rem;
+}
+
+.group-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding: 0 0.15rem;
+}
+
+.page-btn {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 100ms ease,
+    border-color 100ms ease,
+    color 100ms ease;
+}
+
+.page-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  color: var(--accent);
+}
+
+.page-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.page-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .note-row {
