@@ -24,7 +24,8 @@ springdoc:
 
 takenote:
   cors:
-    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+    # Patterns (not exact origins) so Vite proxy / LAN hosts do not get 403 Invalid CORS
+    allowed-origin-patterns: "*"
   uploads:
     dir: ./data/uploads
     max-bytes: 5242880

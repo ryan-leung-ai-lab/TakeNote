@@ -128,7 +128,7 @@ cd frontend && npm install && npm run build
 
 ## CORS
 
-Backend allows Vue dev origins `http://localhost:5173` and `http://127.0.0.1:5173` (see `takenote.cors.allowed-origins` in `application.yml`).
+Backend CORS uses origin patterns (default `*`, see `takenote.cors.allowed-origin-patterns`) so the Vite dev proxy does not get **403 Invalid CORS request** on PUT/PATCH when the browser `Origin` host/port varies.
 
 ## Stack
 

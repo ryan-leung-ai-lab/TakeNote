@@ -193,15 +193,31 @@ async function save() {
   }
 }
 
+function exportSnapshot() {
+  const title = (form.title || notes.current?.title || 'note').trim() || 'note'
+  const content = form.content || notes.current?.content || ''
+  return { title, content }
+}
+
 function downloadMd() {
-  exportMarkdown(form.title || 'note', form.content)
+  const { title, content } = exportSnapshot()
+  if (!content.trim() && !title) {
+    toast.error('Nothing to export')
+    return
+  }
+  exportMarkdown(title, content)
   toast.success('Markdown downloaded')
 }
 
 async function downloadPdf() {
+  const { title, content } = exportSnapshot()
+  if (!content.trim() && !title) {
+    toast.error('Nothing to export')
+    return
+  }
   exporting.value = true
   try {
-    await exportPdf(form.title || 'note', form.content)
+    await exportPdf(title, content)
     toast.success('PDF downloaded')
   } catch (e) {
     toast.error(getErrorMessage(e))
