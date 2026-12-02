@@ -138,19 +138,24 @@ async function remove(id: number) {
 <style scoped>
 .layout {
   display: grid;
-  grid-template-columns: minmax(260px, 340px) 1fr;
-  gap: 1rem;
+  grid-template-columns: minmax(270px, 360px) 1fr;
+  gap: 1.15rem;
   align-items: start;
 }
 
+.layout > .panel h2 {
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
+}
+
 .filters {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.8rem;
 }
 
 .card-item {
@@ -158,19 +163,25 @@ async function remove(id: number) {
   justify-content: space-between;
   gap: 1rem;
   align-items: center;
+  transition: border-color 0.2s ease;
+}
+
+.card-item:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
 }
 
 .front {
-  font-weight: 600;
+  font-weight: 650;
+  font-size: 1.02rem;
 }
 
 .back {
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
 }
 
 .small {
   font-size: 0.8rem;
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
 }
 
 @media (max-width: 800px) {

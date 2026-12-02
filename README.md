@@ -133,4 +133,4 @@ Backend CORS uses origin patterns (default `*`, see `takenote.cors.allowed-origi
 ## Stack
 
 - Backend: Spring Boot 3.2, Java 17+, JPA, Validation, springdoc OpenAPI, SQLite / Postgres / MySQL drivers; note image uploads in `data/uploads`
-- Frontend: Vue 3, Vite, TypeScript, Pinia, Vue Router, Axios, marked, KaTeX, jsPDF (text-embedded note PDF export)
+- Frontend: Vue 3, Vite, TypeScript, Pinia, Vue Router, Axios, marked, KaTeX, jsPDF (text-embedded note PDF export); UI fonts Syne + Figtree with light/dark themes

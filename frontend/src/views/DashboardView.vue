@@ -37,15 +37,26 @@ function formatActivity(iso?: string) {
     </header>
 
     <div class="hero-band panel">
-      <div>
-        <p class="eyebrow">TakeNote</p>
+      <div class="hero-copy">
+        <p class="brand-line">TakeNote</p>
         <h2>Capture ideas. Train recall.</h2>
-        <p class="muted">A calm workspace for subjects, markdown notes, spaced flashcards, and quick quizzes.</p>
+        <p class="muted">
+          A spacious workspace for subjects, markdown notes, spaced flashcards, and quick quizzes.
+        </p>
       </div>
-      <div class="stat-inline">
-        <div><strong>{{ totals.subjects }}</strong><span>subjects</span></div>
-        <div><strong>{{ totals.notes }}</strong><span>notes</span></div>
-        <div><strong>{{ totals.cards }}</strong><span>cards</span></div>
+      <div class="stat-inline" aria-label="Workspace totals">
+        <div>
+          <strong>{{ totals.subjects }}</strong>
+          <span>subjects</span>
+        </div>
+        <div>
+          <strong>{{ totals.notes }}</strong>
+          <span>notes</span>
+        </div>
+        <div>
+          <strong>{{ totals.cards }}</strong>
+          <span>cards</span>
+        </div>
       </div>
     </div>
 
@@ -60,9 +71,10 @@ function formatActivity(iso?: string) {
 
     <div v-else class="subject-grid">
       <RouterLink
-        v-for="s in subjects.items"
+        v-for="(s, i) in subjects.items"
         :key="s.id"
         class="subject-tile panel"
+        :style="{ animationDelay: `${Math.min(i, 8) * 40}ms` }"
         :to="`/notes?subjectId=${s.id}`"
       >
         <div class="tile-top">
@@ -84,64 +96,80 @@ function formatActivity(iso?: string) {
 .hero-band {
   display: flex;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 1.75rem;
   align-items: flex-end;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.45rem;
+  padding: 1.6rem 1.55rem;
   background:
-    linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+    linear-gradient(125deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%),
+    linear-gradient(340deg, color-mix(in srgb, var(--warm) 8%, transparent), transparent 42%),
     var(--bg-surface);
-  animation: rise 0.5s ease both;
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.eyebrow {
+.brand-line {
   font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
   color: var(--accent);
-  font-size: 0.95rem;
-  margin-bottom: 0.35rem;
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  margin-bottom: 0.45rem;
 }
 
 .hero-band h2 {
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  margin-bottom: 0.4rem;
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  margin-bottom: 0.45rem;
+  max-width: 18ch;
+}
+
+.hero-copy .muted {
+  max-width: 36rem;
 }
 
 .stat-inline {
   display: flex;
-  gap: 1.25rem;
+  gap: 1.4rem;
+  flex-shrink: 0;
 }
 
 .stat-inline div {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  min-width: 4.5rem;
 }
 
 .stat-inline strong {
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
 }
 
 .stat-inline span {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .subject-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 1rem;
 }
 
 .subject-tile {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  animation: rise 0.45s ease both;
+  gap: 0.7rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .subject-tile:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
 }
 
 .tile-top {
@@ -150,12 +178,16 @@ function formatActivity(iso?: string) {
   gap: 0.55rem;
 }
 
+.tile-top h3 {
+  font-size: 1.12rem;
+}
+
 .clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.6em;
+  min-height: 2.7em;
 }
 
 .tile-meta {
@@ -171,6 +203,11 @@ function formatActivity(iso?: string) {
   .hero-band {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .stat-inline {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .stat-inline div {

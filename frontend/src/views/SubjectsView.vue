@@ -13,11 +13,11 @@ const editingId = ref<number | null>(null)
 const form = reactive({
   name: '',
   description: '',
-  color: '#0F766E',
+  color: '#2A6F97',
   icon: 'book',
 })
 
-const colors = ['#0F766E', '#2563EB', '#CA8A04', '#BE123C', '#4338CA', '#15803D', '#C2410C']
+const colors = ['#2A6F97', '#1F7A55', '#D0892C', '#C0392B', '#3D5A80', '#5B8C5A', '#8B5E3C']
 
 onMounted(() => subjects.fetchAll())
 
@@ -25,7 +25,7 @@ function resetForm() {
   editingId.value = null
   form.name = ''
   form.description = ''
-  form.color = '#0F766E'
+  form.color = '#2A6F97'
   form.icon = 'book'
 }
 
@@ -148,15 +148,20 @@ async function remove(id: number) {
 <style scoped>
 .layout {
   display: grid;
-  grid-template-columns: minmax(260px, 340px) 1fr;
-  gap: 1rem;
+  grid-template-columns: minmax(270px, 360px) 1fr;
+  gap: 1.15rem;
   align-items: start;
+}
+
+.layout > .panel h2 {
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .item {
@@ -164,37 +169,43 @@ async function remove(id: number) {
   justify-content: space-between;
   gap: 1rem;
   align-items: center;
+  transition: border-color 0.2s ease;
+}
+
+.item:hover {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
 }
 
 .item-main {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.8rem;
   align-items: flex-start;
   min-width: 0;
 }
 
 .small {
   font-size: 0.85rem;
-  margin-top: 0.25rem;
+  margin-top: 0.28rem;
 }
 
 .color-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.5rem;
   align-items: center;
 }
 
 .swatch {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 7px;
   border: 2px solid transparent;
   cursor: pointer;
 }
 
 .swatch.selected {
   border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg-elevated);
 }
 
 .color-input {

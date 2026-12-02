@@ -126,36 +126,47 @@ async function remove(id: number) {
 <style scoped>
 .filters {
   display: flex;
-  gap: 1rem;
+  gap: 1.1rem;
   align-items: end;
-  margin-bottom: 1rem;
+  margin-bottom: 1.15rem;
 }
 
 .check {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding-bottom: 0.55rem;
+  gap: 0.45rem;
+  padding-bottom: 0.6rem;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 .note-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .note-row {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1.1rem;
   align-items: center;
-  animation: rise 0.35s ease both;
+  animation: rise 0.4s ease both;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.note-row:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  transform: translateY(-2px);
+}
+
+.note-row h3 {
+  font-size: 1.12rem;
 }
 
 .meta {
   font-size: 0.85rem;
-  margin: 0.25rem 0 0.5rem;
+  margin: 0.3rem 0 0.55rem;
 }
 
 .tags {

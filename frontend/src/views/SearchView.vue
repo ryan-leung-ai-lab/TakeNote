@@ -89,43 +89,60 @@ async function runSearch() {
 <style scoped>
 .search-bar {
   display: flex;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  gap: 0.8rem;
+  margin-bottom: 1.35rem;
+  padding: 1rem;
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+    var(--bg-surface);
 }
 
 .search-bar input {
   flex: 1;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.95rem;
   background: var(--bg-elevated);
+  outline: none;
+}
+
+.search-bar input:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .results {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.6rem;
 }
 
 .results h2 {
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.2rem;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.75rem;
 }
 
 .hit {
-  animation: rise 0.3s ease both;
+  animation: rise 0.35s ease both;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.hit:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  transform: translateY(-2px);
 }
 
 .tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-top: 0.4rem;
+  margin-top: 0.45rem;
 }
 
 @media (max-width: 600px) {

@@ -312,13 +312,28 @@ async function downloadPdf() {
 </template>
 
 <style scoped>
+.editor-shell {
+  animation: rise 0.45s ease both;
+}
+
 .meta {
-  margin-bottom: 1rem;
+  margin-bottom: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+.meta .field {
+  margin-bottom: 0;
+}
+
+.meta .check,
+.meta .hint {
+  grid-column: 1 / -1;
 }
 
 .hint {
   font-size: 0.85rem;
-  margin-top: 0.35rem;
 }
 
 .hidden-input {
@@ -328,7 +343,7 @@ async function downloadPdf() {
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: 1.1rem;
   align-items: stretch;
 }
 
@@ -336,12 +351,18 @@ async function downloadPdf() {
   grid-template-columns: 1fr;
 }
 
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .pane label {
   display: block;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 650;
   color: var(--text-muted);
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.5rem;
 }
 
 .pane textarea,
@@ -350,16 +371,22 @@ async function downloadPdf() {
   height: min(70vh, 36rem);
   min-height: 22rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0.8rem;
+  border-radius: var(--radius-sm);
+  padding: 0.9rem;
   background: var(--bg-elevated);
 }
 
 .pane textarea {
   resize: none;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.92rem;
   line-height: 1.55;
+  outline: none;
+}
+
+.pane textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .preview-scroll {
@@ -381,11 +408,16 @@ async function downloadPdf() {
 .check {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 @media (max-width: 900px) {
+  .meta {
+    grid-template-columns: 1fr;
+  }
+
   .split {
     grid-template-columns: 1fr;
   }

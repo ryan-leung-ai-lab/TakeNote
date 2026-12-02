@@ -113,36 +113,42 @@ async function answer(known: boolean) {
 
 <style scoped>
 .review-stage {
-  max-width: 640px;
+  max-width: 660px;
   margin: 0 auto;
   text-align: center;
 }
 
 .progress {
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.95rem;
+  font-weight: 500;
 }
 
 .flash-card {
-  min-height: 260px;
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.5rem;
-  animation: flipIn 0.4s ease both;
+  gap: 0.55rem;
+  padding: 1.7rem 1.5rem;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 55%),
+    var(--bg-surface);
+  animation: flipIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: center top;
 }
 
 .label {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
   font-weight: 700;
 }
 
 .prompt {
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-size: clamp(1.45rem, 3vw, 1.95rem);
+  letter-spacing: -0.03em;
 }
 
 .answer {
@@ -153,12 +159,12 @@ async function answer(known: boolean) {
 hr {
   border: none;
   border-top: 1px solid var(--border);
-  margin: 0.8rem 0;
+  margin: 0.9rem 0;
   width: 100%;
 }
 
 .actions {
   justify-content: center;
-  margin-top: 1rem;
+  margin-top: 1.15rem;
 }
 </style>

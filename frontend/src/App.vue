@@ -33,7 +33,6 @@ function openHelp() {
 }
 
 useKeydown((e) => {
-  // Help: Ctrl/Cmd+/ always; bare ? when not typing
   if (isModKey(e) && e.key === '/') {
     e.preventDefault()
     openHelp()
@@ -108,7 +107,7 @@ useKeydown((e) => {
           :class="{ active: isActive(link.to) }"
           @click="navOpen = false"
         >
-          <span aria-hidden="true">{{ link.icon }}</span>
+          <span class="nav-ico" aria-hidden="true">{{ link.icon }}</span>
           <span>{{ link.label }}</span>
         </RouterLink>
       </nav>
@@ -117,12 +116,7 @@ useKeydown((e) => {
         <button class="btn btn-ghost side-btn" type="button" @click="openHelp">
           Shortcuts (?)
         </button>
-        <button
-          class="btn btn-ghost side-btn"
-          type="button"
-          style="color: #ecfdf5; border-color: rgba(236,253,245,0.2)"
-          @click="theme.toggle()"
-        >
+        <button class="btn btn-ghost side-btn" type="button" @click="theme.toggle()">
           {{ theme.mode === 'light' ? 'Dark mode' : 'Light mode' }}
         </button>
       </div>
@@ -132,7 +126,10 @@ useKeydown((e) => {
 
     <main class="main">
       <div class="topbar">
-        <button class="btn btn-ghost mobile-toggle" @click="navOpen = !navOpen">Menu</button>
+        <button class="btn btn-ghost mobile-toggle" type="button" @click="navOpen = !navOpen">
+          Menu
+        </button>
+        <span class="mobile-brand">TakeNote</span>
       </div>
       <RouterView />
     </main>
@@ -151,12 +148,23 @@ useKeydown((e) => {
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(8, 13, 22, 0.42);
   z-index: 15;
+  backdrop-filter: blur(2px);
 }
 
 .topbar {
-  margin-bottom: 0.75rem;
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.mobile-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 1.15rem;
 }
 
 .sidebar-foot {
@@ -166,13 +174,18 @@ useKeydown((e) => {
 }
 
 .side-btn {
-  color: #ecfdf5;
-  border-color: rgba(236, 253, 245, 0.2);
+  color: var(--sidebar-text);
+  border-color: rgba(232, 238, 248, 0.18);
+  justify-content: flex-start;
 }
 
-@media (min-width: 901px) {
+.side-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 900px) {
   .topbar {
-    display: none;
+    display: flex;
   }
 }
 </style>

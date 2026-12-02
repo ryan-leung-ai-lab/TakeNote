@@ -100,40 +100,50 @@ async function submit() {
 
 <style scoped>
 .question {
-  margin-bottom: 1.4rem;
-  padding-bottom: 1.2rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--border);
+}
+
+.question h3 {
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
 }
 
 .options {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  margin-top: 0.65rem;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
 
 .option {
   display: flex;
-  gap: 0.55rem;
+  gap: 0.6rem;
   align-items: center;
-  padding: 0.55rem 0.7rem;
-  border-radius: 12px;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .option:hover {
   background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+.result h2 {
+  font-size: 1.35rem;
 }
 
 .result ul {
   padding-left: 1.1rem;
-  margin-top: 0.8rem;
+  margin-top: 0.9rem;
 }
 
 .result li {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.6rem;
 }
 
 .result li.ok {

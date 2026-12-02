@@ -38,15 +38,16 @@ const emit = defineEmits<{ close: [] }>()
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(10, 20, 18, 0.45);
+  background: rgba(8, 13, 22, 0.48);
+  backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
   padding: 1rem;
-  animation: rise 0.2s ease both;
+  animation: rise 0.22s ease both;
 }
 
 .sheet {
-  width: min(520px, 100%);
+  width: min(540px, 100%);
   max-height: min(80vh, 640px);
   overflow: auto;
 }

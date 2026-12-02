@@ -79,20 +79,30 @@ onMounted(async () => {
 
 <style scoped>
 .filters {
-  margin-bottom: 1rem;
+  margin-bottom: 1.15rem;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 1rem;
 }
 
 .quiz-tile {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  animation: rise 0.4s ease both;
+  gap: 0.55rem;
+  animation: rise 0.45s ease both;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.quiz-tile:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+}
+
+.quiz-tile h3 {
+  font-size: 1.12rem;
 }
 
 .quiz-tile .btn {
