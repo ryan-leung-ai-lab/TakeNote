@@ -162,17 +162,37 @@ async function remove(id: number) {
               <RouterLink class="topic-title" :to="`/notes/${n.id}`">
                 {{ n.title }}
               </RouterLink>
-              <div class="topic-meta">
-                <span class="muted">Updated {{ new Date(n.updatedAt).toLocaleString() }}</span>
+              <div v-if="n.tags.length" class="topic-meta">
                 <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
               </div>
             </div>
             <div class="btn-row topic-actions">
-              <button class="btn btn-soft" type="button" @click="toggleFav(n.id)">
-                {{ n.isFavorite ? '★ Favorited' : '☆ Favorite' }}
+              <button
+                class="btn btn-soft icon-btn"
+                type="button"
+                :aria-label="n.isFavorite ? 'Unfavorite' : 'Favorite'"
+                :title="n.isFavorite ? 'Unfavorite' : 'Favorite'"
+                @click="toggleFav(n.id)"
+              >
+                <span aria-hidden="true">{{ n.isFavorite ? '★' : '☆' }}</span>
               </button>
-              <RouterLink class="btn btn-ghost" :to="`/notes/${n.id}`">Open</RouterLink>
-              <button class="btn btn-danger" type="button" @click="remove(n.id)">Delete</button>
+              <RouterLink
+                class="btn btn-ghost icon-btn"
+                :to="`/notes/${n.id}`"
+                aria-label="Open"
+                title="Open"
+              >
+                <span aria-hidden="true">↗</span>
+              </RouterLink>
+              <button
+                class="btn btn-danger icon-btn"
+                type="button"
+                aria-label="Delete"
+                title="Delete"
+                @click="remove(n.id)"
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
             </div>
           </article>
         </div>
@@ -284,11 +304,18 @@ async function remove(id: number) {
 
 .topic-actions {
   margin-top: auto;
+  gap: 0.4rem;
 }
 
-.topic-actions .btn {
-  padding: 0.4rem 0.7rem;
-  font-size: 0.84rem;
+.topic-actions .icon-btn {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1rem;
+  line-height: 1;
+  border-radius: 8px;
 }
 
 @media (max-width: 1000px) {
