@@ -131,7 +131,7 @@ async function remove(id: number) {
       <form class="panel" @submit.prevent="submit">
         <h2>{{ editingId ? 'Edit subject' : 'New subject' }}</h2>
         <div class="field">
-          <label for="name">Name</label>
+          <label for="name">Subject name</label>
           <input id="name" v-model="form.name" maxlength="120" required />
         </div>
         <div class="field">
