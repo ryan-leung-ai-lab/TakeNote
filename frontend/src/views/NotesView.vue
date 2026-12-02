@@ -108,6 +108,20 @@ async function remove(id: number) {
     toast.error(getErrorMessage(e))
   }
 }
+
+function openNote(id: number) {
+  router.push(`/notes/${id}`)
+}
+
+async function onFavoriteClick(e: Event, id: number) {
+  e.stopPropagation()
+  await toggleFav(id)
+}
+
+async function onDeleteClick(e: Event, id: number) {
+  e.stopPropagation()
+  await remove(id)
+}
 </script>
 
 <template>
@@ -162,11 +176,19 @@ async function remove(id: number) {
         </header>
 
         <div class="panel topic-panel">
-          <article v-for="n in group.notes" :key="n.id" class="note-row">
+          <article
+            v-for="n in group.notes"
+            :key="n.id"
+            class="note-row"
+            role="link"
+            tabindex="0"
+            :aria-label="`Open ${n.title}`"
+            @click="openNote(n.id)"
+            @keydown.enter.prevent="openNote(n.id)"
+            @keydown.space.prevent="openNote(n.id)"
+          >
             <div class="topic-main">
-              <RouterLink class="topic-title" :to="`/notes/${n.id}`">
-                {{ n.title }}
-              </RouterLink>
+              <h3 class="topic-title">{{ n.title }}</h3>
               <div v-if="n.tags.length" class="topic-meta">
                 <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
               </div>
@@ -177,36 +199,16 @@ async function remove(id: number) {
                 type="button"
                 :aria-label="n.isFavorite ? 'Unfavorite' : 'Favorite'"
                 :title="n.isFavorite ? 'Unfavorite' : 'Favorite'"
-                @click="toggleFav(n.id)"
+                @click="onFavoriteClick($event, n.id)"
               >
                 <span aria-hidden="true">{{ n.isFavorite ? '★' : '☆' }}</span>
               </button>
-              <RouterLink
-                class="btn btn-ghost icon-btn"
-                :to="`/notes/${n.id}`"
-                aria-label="Open"
-                title="Open"
-              >
-                <svg
-                  class="action-icon"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    fill="currentColor"
-                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 2.5L17.5 8H14zM8 12h8v1.5H8zm0 3.5h8V17H8zm0-7h3V10H8z"
-                  />
-                </svg>
-              </RouterLink>
               <button
                 class="btn btn-danger icon-btn"
                 type="button"
                 aria-label="Delete"
                 title="Delete"
-                @click="remove(n.id)"
+                @click="onDeleteClick($event, n.id)"
               >
                 <span aria-hidden="true">✕</span>
               </button>
@@ -302,7 +304,7 @@ async function remove(id: number) {
 .topic-panel {
   padding: 0.75rem;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.7rem;
 }
 
@@ -316,14 +318,17 @@ async function remove(id: number) {
   border: 1px solid var(--border);
   box-shadow: none;
   background: var(--bg-elevated);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   min-width: 0;
   height: 100%;
+  cursor: pointer;
 }
 
-.note-row:hover {
+.note-row:hover,
+.note-row:focus-visible {
   background: color-mix(in srgb, var(--accent-soft) 70%, var(--bg-elevated));
   border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  outline: none;
 }
 
 .topic-main {
@@ -335,6 +340,7 @@ async function remove(id: number) {
 }
 
 .topic-title {
+  margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.02rem;
@@ -342,7 +348,8 @@ async function remove(id: number) {
   line-height: 1.25;
 }
 
-.topic-title:hover {
+.note-row:hover .topic-title,
+.note-row:focus-visible .topic-title {
   color: var(--accent);
 }
 
@@ -370,11 +377,19 @@ async function remove(id: number) {
   border-radius: 8px;
 }
 
-.action-icon {
-  display: block;
+@media (max-width: 1280px) {
+  .topic-panel {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1000px) {
+  .topic-panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
   .topic-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -385,7 +400,9 @@ async function remove(id: number) {
     flex-direction: column;
     align-items: stretch;
   }
+}
 
+@media (max-width: 560px) {
   .topic-panel {
     grid-template-columns: 1fr;
   }
