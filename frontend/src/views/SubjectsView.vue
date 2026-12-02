@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage } from '@/api/client'
@@ -16,6 +16,38 @@ const form = reactive({
   description: '' as string | undefined,
   color: '#0284C7',
   icon: 'book',
+})
+
+/** Keys already used by the app (seed/default) plus related study icons. */
+const ICON_KEYS = [
+  'book',
+  'cpu',
+  'globe',
+  'languages',
+  'notebook',
+  'pencil',
+  'code',
+  'flask',
+  'atom',
+  'calculator',
+  'brain',
+  'lightbulb',
+  'graduation-cap',
+  'landmark',
+  'map',
+  'music',
+  'palette',
+  'beaker',
+  'sigma',
+  'heart',
+] as const
+
+const iconOptions = computed(() => {
+  const keys: string[] = [...ICON_KEYS]
+  if (form.icon && !keys.includes(form.icon)) {
+    keys.unshift(form.icon)
+  }
+  return keys
 })
 
 /** 59 distinct hex swatches for subject colors. */
@@ -104,8 +136,10 @@ async function remove(id: number) {
           <input id="name" v-model="form.name" maxlength="120" required />
         </div>
         <div class="field">
-          <label for="icon">Icon key</label>
-          <input id="icon" v-model="form.icon" maxlength="64" placeholder="book" />
+          <label for="icon">Icon</label>
+          <select id="icon" v-model="form.icon" required>
+            <option v-for="key in iconOptions" :key="key" :value="key">{{ key }}</option>
+          </select>
         </div>
         <div class="field">
           <label>Color</label>
