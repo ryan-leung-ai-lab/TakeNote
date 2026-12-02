@@ -230,7 +230,7 @@ async function remove(id: number) {
 .topic-panel {
   padding: 0.75rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.7rem;
 }
 
@@ -289,6 +289,12 @@ async function remove(id: number) {
 .topic-actions .btn {
   padding: 0.4rem 0.7rem;
   font-size: 0.84rem;
+}
+
+@media (max-width: 1000px) {
+  .topic-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 700px) {
