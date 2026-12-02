@@ -27,7 +27,13 @@ cd backend
 mvn spring-boot:run
 ```
 
-- API: http://localhost:8080/api/...
+If port **8080** is already in use:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+```
+
+- API: http://localhost:8080/api/... (or `8081` if you overrode the port)
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - SQLite file: `backend/data/takenote.db` (the `data/` folder is created automatically on startup)
 - Sample data loads on first empty start (3 subjects, notes, flashcards, 1 quiz)
@@ -42,6 +48,7 @@ npm run dev
 
 - App: http://localhost:5173
 - Vite proxies `/api` → `http://localhost:8080`
+- If the backend runs on **8081**, free **8080** or point the Vite proxy / API base URL at `http://localhost:8081`
 
 ## Database profiles
 
