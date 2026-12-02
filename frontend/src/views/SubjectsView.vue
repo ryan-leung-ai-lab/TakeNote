@@ -18,7 +18,7 @@ const form = reactive({
   icon: 'book',
 })
 
-/** 50 distinct hex swatches for subject colors. */
+/** 59 distinct hex swatches for subject colors. */
 const colors = [
   '#0F172A', '#1E293B', '#334155', '#475569', '#64748B',
   '#0C4A6E', '#075985', '#0284C7', '#0EA5E9', '#38BDF8',
@@ -29,7 +29,9 @@ const colors = [
   '#713F12', '#854D0E', '#A16207', '#CA8A04', '#EAB308',
   '#7C2D12', '#9A3412', '#C2410C', '#EA580C', '#F97316',
   '#7F1D1D', '#991B1B', '#B91C1C', '#DC2626', '#EF4444',
-  '#831843', '#9D174D', '#BE185D', '#4C1D95', '#7C3AED',
+  '#831843', '#9D174D', '#BE185D', '#DB2777', '#EC4899',
+  '#4C1D95', '#5B21B6', '#6D28D9', '#7C3AED', '#8B5CF6',
+  '#312E81', '#4338CA', '#6366F1', '#818CF8',
 ]
 
 onMounted(() => subjects.fetchAll())
