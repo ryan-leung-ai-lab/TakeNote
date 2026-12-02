@@ -33,6 +33,19 @@ If port **8080** is already in use:
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
 ```
 
+**Windows (Git Bash)** — find and free port 8080:
+
+```
+netstat -ano | findstr :8080
+taskkill //PID <PID> //F
+```
+
+Replace `<PID>` with the last column from `netstat`. If `taskkill` fails:
+
+```
+"/c/Windows/System32/taskkill.exe" //PID <PID> //F
+```
+
 - API: http://localhost:8080/api/... (or `8081` if you overrode the port)
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - SQLite file: `backend/data/takenote.db` (the `data/` folder is created automatically on startup)
