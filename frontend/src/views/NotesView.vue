@@ -228,39 +228,38 @@ async function remove(id: number) {
 }
 
 .topic-panel {
-  padding: 0.2rem 0.35rem;
-  display: flex;
-  flex-direction: column;
+  padding: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
 }
 
 .note-row {
   display: flex;
-  justify-content: space-between;
-  gap: 0.85rem 1rem;
-  align-items: center;
-  padding: 0.72rem 0.85rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  padding: 0.85rem 0.9rem;
   border-radius: var(--radius-sm);
-  border: none;
+  border: 1px solid var(--border);
   box-shadow: none;
-  background: transparent;
-  border-bottom: 1px solid var(--border);
-  transition: background 0.15s ease;
-}
-
-.note-row:last-child {
-  border-bottom: none;
+  background: var(--bg-elevated);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  min-width: 0;
+  height: 100%;
 }
 
 .note-row:hover {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
 }
 
 .topic-main {
   min-width: 0;
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.3rem;
+  flex: 1;
 }
 
 .topic-title {
@@ -280,27 +279,26 @@ async function remove(id: number) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.45rem;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .topic-actions {
-  flex-shrink: 0;
+  margin-top: auto;
 }
 
 .topic-actions .btn {
-  padding: 0.42rem 0.75rem;
-  font-size: 0.88rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.84rem;
 }
 
 @media (max-width: 700px) {
-  .filters,
-  .note-row {
+  .filters {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .topic-actions {
-    width: 100%;
+  .topic-panel {
+    grid-template-columns: 1fr;
   }
 }
 </style>
