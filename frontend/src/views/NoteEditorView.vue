@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { attachmentsApi, getErrorMessage } from '@/api/client'
+import { isModKey, useKeydown } from '@/composables/useKeyboardShortcuts'
 import { useNotesStore } from '@/stores/notes'
 import { useSubjectsStore } from '@/stores/subjects'
 import { useToastStore } from '@/stores/toast'
@@ -24,6 +25,7 @@ const editorEl = ref<HTMLTextAreaElement | null>(null)
 const previewEl = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const syncingScroll = ref(false)
+const previewVisible = ref(true)
 
 const form = reactive({
   subjectId: undefined as number | undefined,
@@ -65,6 +67,22 @@ async function load() {
 
 onMounted(load)
 watch(() => props.id, load)
+
+useKeydown((e) => {
+  if (!isModKey(e)) return
+  // Save
+  if (e.key.toLowerCase() === 's' && !e.shiftKey && !e.altKey) {
+    e.preventDefault()
+    void save()
+    return
+  }
+  // Toggle preview
+  if (e.key.toLowerCase() === 'p' && e.shiftKey && !e.altKey) {
+    e.preventDefault()
+    previewVisible.value = !previewVisible.value
+    toast.success(previewVisible.value ? 'Preview shown' : 'Preview hidden')
+  }
+})
 
 function insertAtCursor(text: string) {
   const el = editorEl.value
@@ -204,6 +222,9 @@ async function downloadPdf() {
         <button class="btn btn-soft" type="button" :disabled="uploading" @click="fileInput?.click()">
           {{ uploading ? 'Uploading…' : 'Upload image' }}
         </button>
+        <button class="btn btn-ghost" type="button" @click="previewVisible = !previewVisible">
+          {{ previewVisible ? 'Hide preview' : 'Show preview' }}
+        </button>
         <button class="btn btn-ghost" type="button" @click="downloadMd">Export .md</button>
         <button class="btn btn-ghost" type="button" :disabled="exporting" @click="downloadPdf">
           {{ exporting ? 'PDF…' : 'Export PDF' }}
@@ -248,7 +269,7 @@ async function downloadPdf() {
         <p class="hint muted">Paste an image into the editor to upload and insert it. Use `$...$` or `$$...$$` for LaTeX.</p>
       </div>
 
-      <div class="split">
+      <div class="split" :class="{ 'preview-off': !previewVisible }">
         <div class="panel pane">
           <label for="content">Markdown</label>
           <textarea
@@ -260,7 +281,7 @@ async function downloadPdf() {
             @scroll="onEditorScroll"
           />
         </div>
-        <div class="panel pane preview">
+        <div v-show="previewVisible" class="panel pane preview">
           <label>Live preview</label>
           <div
             ref="previewEl"
@@ -293,6 +314,10 @@ async function downloadPdf() {
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
   align-items: stretch;
+}
+
+.split.preview-off {
+  grid-template-columns: 1fr;
 }
 
 .pane label {

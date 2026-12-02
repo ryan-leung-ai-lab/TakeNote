@@ -114,6 +114,7 @@ Pagination: Spring Data params `page`, `size`, `sort` on list endpoints.
 - **Quizzes** — take quiz + score
 - **Search** — global note/card search
 - **Dark / light** toggle in the sidebar
+- **Keyboard shortcuts** — press `?` or `Ctrl/⌘+/` for the help panel; `n` new note, `/` search, `d` dashboard, `e` notes, `r` review (ignored while typing). In the note editor: `Ctrl/⌘+S` save, `Ctrl/⌘+Shift+P` toggle preview.
 
 ## Build / verify
 

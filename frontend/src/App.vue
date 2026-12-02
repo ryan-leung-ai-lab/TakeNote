@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import ShortcutsHelp from '@/components/ShortcutsHelp.vue'
+import { isModKey, isTypingTarget, useKeydown } from '@/composables/useKeyboardShortcuts'
 import { useThemeStore } from '@/stores/theme'
 import { useToastStore } from '@/stores/toast'
 
 const theme = useThemeStore()
 const toast = useToastStore()
 const route = useRoute()
+const router = useRouter()
 const navOpen = ref(false)
+const shortcutsOpen = ref(false)
 
 const links = [
   { to: '/', label: 'Dashboard', icon: '⌂' },
@@ -15,7 +19,7 @@ const links = [
   { to: '/notes', label: 'Notes', icon: '✎' },
   { to: '/flashcards', label: 'Flashcards', icon: '▦' },
   { to: '/review', label: 'Review', icon: '↻' },
-  { to: '/quizzes', label: 'Quizzes', icon: '?' },
+  { to: '/quizzes', label: 'Quizzes', icon: '▣' },
   { to: '/search', label: 'Search', icon: '⌕' },
 ]
 
@@ -23,6 +27,65 @@ function isActive(path: string) {
   if (path === '/') return route.path === '/'
   return route.path.startsWith(path)
 }
+
+function openHelp() {
+  shortcutsOpen.value = true
+}
+
+useKeydown((e) => {
+  // Help: Ctrl/Cmd+/ always; bare ? when not typing
+  if (isModKey(e) && e.key === '/') {
+    e.preventDefault()
+    openHelp()
+    return
+  }
+
+  if (e.key === 'Escape' && shortcutsOpen.value) {
+    e.preventDefault()
+    shortcutsOpen.value = false
+    return
+  }
+
+  if (isTypingTarget(e.target)) return
+  if (e.altKey || e.metaKey || e.ctrlKey) return
+
+  if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+    e.preventDefault()
+    openHelp()
+    return
+  }
+
+  const key = e.key.toLowerCase()
+  if (key === 'n') {
+    e.preventDefault()
+    navOpen.value = false
+    router.push('/notes/new')
+    return
+  }
+  if (key === '/' || key === 's') {
+    e.preventDefault()
+    navOpen.value = false
+    router.push('/search')
+    return
+  }
+  if (key === 'd') {
+    e.preventDefault()
+    navOpen.value = false
+    router.push('/')
+    return
+  }
+  if (key === 'e') {
+    e.preventDefault()
+    navOpen.value = false
+    router.push('/notes')
+    return
+  }
+  if (key === 'r') {
+    e.preventDefault()
+    navOpen.value = false
+    router.push('/review')
+  }
+})
 </script>
 
 <template>
@@ -50,9 +113,19 @@ function isActive(path: string) {
         </RouterLink>
       </nav>
 
-      <button class="btn btn-ghost" style="color: #ecfdf5; border-color: rgba(236,253,245,0.2)" @click="theme.toggle()">
-        {{ theme.mode === 'light' ? 'Dark mode' : 'Light mode' }}
-      </button>
+      <div class="sidebar-foot">
+        <button class="btn btn-ghost side-btn" type="button" @click="openHelp">
+          Shortcuts (?)
+        </button>
+        <button
+          class="btn btn-ghost side-btn"
+          type="button"
+          style="color: #ecfdf5; border-color: rgba(236,253,245,0.2)"
+          @click="theme.toggle()"
+        >
+          {{ theme.mode === 'light' ? 'Dark mode' : 'Light mode' }}
+        </button>
+      </div>
     </aside>
 
     <div v-if="navOpen" class="backdrop" @click="navOpen = false" />
@@ -69,6 +142,8 @@ function isActive(path: string) {
         {{ t.message }}
       </div>
     </div>
+
+    <ShortcutsHelp :open="shortcutsOpen" @close="shortcutsOpen = false" />
   </div>
 </template>
 
@@ -82,6 +157,17 @@ function isActive(path: string) {
 
 .topbar {
   margin-bottom: 0.75rem;
+}
+
+.sidebar-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.side-btn {
+  color: #ecfdf5;
+  border-color: rgba(236, 253, 245, 0.2);
 }
 
 @media (min-width: 901px) {
