@@ -178,7 +178,6 @@ async function remove(id: number) {
               <span class="subject-dot" :style="{ background: s.color }" />
               <div>
                 <h3>{{ s.name }}</h3>
-                <p class="muted">{{ s.description || 'No description' }}</p>
                 <p class="muted small">{{ s.noteCount }} notes · {{ s.flashcardCount }} cards</p>
               </div>
             </div>
