@@ -25,32 +25,31 @@ function formatActivity(iso?: string) {
 
 <template>
   <section>
-    <header class="page-header">
+    <header class="page-header dashboard-header">
       <div>
         <h1>Dashboard</h1>
       </div>
-      <div class="btn-row">
-        <RouterLink class="btn" to="/review">Start review</RouterLink>
-        <RouterLink class="btn btn-soft" to="/notes/new">New topic</RouterLink>
+      <div class="header-actions">
+        <div class="stat-inline" aria-label="Workspace totals">
+          <div>
+            <strong>{{ totals.subjects }}</strong>
+            <span>subjects</span>
+          </div>
+          <div>
+            <strong>{{ totals.notes }}</strong>
+            <span>topics</span>
+          </div>
+          <div>
+            <strong>{{ totals.cards }}</strong>
+            <span>cards</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <RouterLink class="btn" to="/review">Start review</RouterLink>
+          <RouterLink class="btn btn-soft" to="/notes/new">New topic</RouterLink>
+        </div>
       </div>
     </header>
-
-    <div class="hero-band panel">
-      <div class="stat-inline" aria-label="Workspace totals">
-        <div>
-          <strong>{{ totals.subjects }}</strong>
-          <span>subjects</span>
-        </div>
-        <div>
-          <strong>{{ totals.notes }}</strong>
-          <span>topics</span>
-        </div>
-        <div>
-          <strong>{{ totals.cards }}</strong>
-          <span>cards</span>
-        </div>
-      </div>
-    </div>
 
     <LoadingBlock v-if="subjects.loading" />
     <EmptyState
@@ -84,45 +83,51 @@ function formatActivity(iso?: string) {
 </template>
 
 <style scoped>
-.hero-band {
+.dashboard-header {
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.header-actions {
   display: flex;
-  justify-content: flex-start;
-  gap: 1.75rem;
-  align-items: stretch;
-  margin-bottom: 1.45rem;
-  padding: 1.35rem 1.55rem;
-  background:
-    linear-gradient(125deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%),
-    linear-gradient(340deg, color-mix(in srgb, var(--warm) 8%, transparent), transparent 42%),
-    var(--bg-surface);
-  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.85rem 1.15rem;
+  min-width: 0;
 }
 
 .stat-inline {
   display: flex;
-  gap: 1.4rem;
+  gap: 0.95rem;
   flex-shrink: 0;
-  width: 100%;
-  justify-content: space-between;
+  align-items: stretch;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
+    var(--bg-surface);
 }
 
 .stat-inline div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-width: 4.5rem;
+  min-width: 3.4rem;
 }
 
 .stat-inline strong {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: 1.25rem;
   letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .stat-inline span {
   color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -171,19 +176,30 @@ function formatActivity(iso?: string) {
   }
 }
 
-@media (max-width: 700px) {
-  .hero-band {
+@media (max-width: 900px) {
+  .dashboard-header {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    justify-content: stretch;
   }
 
   .stat-inline {
-    width: 100%;
+    flex: 1;
     justify-content: space-between;
   }
+}
 
-  .stat-inline div {
-    align-items: flex-start;
+@media (max-width: 700px) {
+  .header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-row {
+    width: 100%;
   }
 
   .subject-grid {
