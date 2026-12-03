@@ -320,7 +320,6 @@ async function downloadPdf() {
     <header class="page-header">
       <div>
         <h1>{{ isNew ? 'New topic' : 'Edit topic' }}</h1>
-        <p>Subject → Theme → Topic. Markdown with live preview, images, LaTeX, and export.</p>
       </div>
       <div class="btn-row">
         <button class="btn btn-soft" type="button" :disabled="uploading" @click="fileInput?.click()">
@@ -364,18 +363,21 @@ async function downloadPdf() {
             <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field field-title">
           <label for="title">Topic title</label>
           <input id="title" v-model="form.title" maxlength="255" required />
         </div>
-        <div class="field">
-          <label for="tags">Tags (comma-separated)</label>
+        <div class="field field-tags">
+          <label for="tags">Tags</label>
           <input id="tags" v-model="form.tags" placeholder="algorithms, exam" />
         </div>
-        <label class="check">
-          <input v-model="form.isFavorite" type="checkbox" />
-          Favorite
-        </label>
+        <div class="field field-favorite">
+          <span class="favorite-label">Favorite</span>
+          <label class="check">
+            <input v-model="form.isFavorite" type="checkbox" />
+            <span class="visually-hidden">Favorite</span>
+          </label>
+        </div>
       </div>
 
       <div class="split" :class="{ 'preview-off': !previewVisible }">
@@ -433,17 +435,51 @@ async function downloadPdf() {
 .meta {
   margin-bottom: 1.1rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem 1rem;
+  grid-template-columns:
+    minmax(7.5rem, 0.9fr)
+    minmax(7.5rem, 0.9fr)
+    minmax(10rem, 1.4fr)
+    minmax(8rem, 1.1fr)
+    auto;
+  gap: 0.65rem 0.85rem;
+  align-items: end;
 }
 
 .meta .field {
   margin-bottom: 0;
+  min-width: 0;
 }
 
-.meta .field-wide,
+.meta .field-favorite {
+  align-self: end;
+}
+
+.favorite-label {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
 .meta .check {
-  grid-column: 1 / -1;
+  min-height: 2.55rem;
+  margin: 0;
+  padding: 0 0.35rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .hidden-input {
@@ -560,17 +596,30 @@ async function downloadPdf() {
   font-weight: 500;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .meta {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 
+  .meta .field-favorite {
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 900px) {
   .split {
     grid-template-columns: 1fr;
   }
 
   .page-header .btn-row {
     width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .meta {
+    grid-template-columns: 1fr;
   }
 }
 </style>
