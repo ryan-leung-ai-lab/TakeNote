@@ -46,7 +46,7 @@ function formatActivity(iso?: string) {
         </div>
         <div class="btn-row">
           <RouterLink class="btn" to="/review">Start review</RouterLink>
-          <RouterLink class="btn btn-soft" to="/notes/new">New topic</RouterLink>
+          <RouterLink class="btn" to="/notes/new">New topic</RouterLink>
         </div>
       </div>
     </header>
