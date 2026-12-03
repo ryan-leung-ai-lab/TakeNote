@@ -352,7 +352,7 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 
 <template>
   <section>
-    <header class="page-header">
+    <header class="page-header notes-header">
       <div class="header-title">
         <template v-if="isSubjectPage">
           <p class="crumb">
@@ -372,30 +372,31 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
         </template>
         <h1 v-else>Topics</h1>
       </div>
-      <div class="btn-row">
-        <RouterLink v-if="isSubjectPage" class="btn btn-ghost" to="/notes">All subjects</RouterLink>
-        <RouterLink class="btn" :to="newNoteTo">New topic</RouterLink>
+      <div class="header-actions">
+        <div class="filters">
+          <div class="field filter-subject">
+            <label for="subject">Subject</label>
+            <select id="subject" v-model="subjectId">
+              <option :value="undefined">All subjects</option>
+              <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </select>
+          </div>
+          <label
+            class="check fav-filter"
+            :class="{ active: favoritesOnly }"
+            aria-label="Favorites only"
+            title="Favorites only"
+          >
+            <input v-model="favoritesOnly" type="checkbox" class="visually-hidden" />
+            <span class="fav-filter-icon" aria-hidden="true">{{ favoritesOnly ? '★' : '☆' }}</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <RouterLink v-if="isSubjectPage" class="btn btn-ghost" to="/notes">All subjects</RouterLink>
+          <RouterLink class="btn" :to="newNoteTo">New topic</RouterLink>
+        </div>
       </div>
     </header>
-
-    <div class="filters panel">
-      <div class="field" style="margin: 0; flex: 1">
-        <label for="subject">Subject</label>
-        <select id="subject" v-model="subjectId">
-          <option :value="undefined">All subjects</option>
-          <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </div>
-      <label
-        class="check fav-filter"
-        :class="{ active: favoritesOnly }"
-        aria-label="Favorites only"
-        title="Favorites only"
-      >
-        <input v-model="favoritesOnly" type="checkbox" class="visually-hidden" />
-        <span class="fav-filter-icon" aria-hidden="true">{{ favoritesOnly ? '★' : '☆' }}</span>
-      </label>
-    </div>
 
     <LoadingBlock v-if="notes.loading || themes.loading" />
     <EmptyState
@@ -530,18 +531,46 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 </template>
 
 <style scoped>
+.notes-header {
+  align-items: flex-end;
+  gap: 1rem 1.25rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.75rem 1rem;
+  min-width: 0;
+}
+
 .filters {
   display: flex;
-  gap: 1.1rem;
-  align-items: end;
-  margin-bottom: 1.15rem;
+  gap: 0.65rem;
+  align-items: flex-end;
+  margin: 0;
+  min-width: 0;
+}
+
+.filter-subject {
+  margin: 0;
+  min-width: min(14rem, 42vw);
+}
+
+.filter-subject label {
+  font-size: 0.72rem;
+}
+
+.filter-subject select {
+  padding: 0.45rem 0.65rem;
+  min-height: 2.4rem;
 }
 
 .check {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  padding-bottom: 0.6rem;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -549,10 +578,14 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 .fav-filter {
   cursor: pointer;
   padding: 0.45rem;
-  margin-bottom: 0.15rem;
+  margin: 0;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg-elevated);
+  min-width: 2.4rem;
+  min-height: 2.4rem;
+  display: inline-grid;
+  place-items: center;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -853,149 +886,55 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 }
 
 @media (max-width: 1280px) {
-  
-.theme-block {
-  margin-top: 0.85rem;
-}
-
-.theme-block:first-of-type {
-  margin-top: 0.15rem;
-}
-
-.theme-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  margin-bottom: 0.55rem;
-  padding: 0 0.15rem;
-}
-
-.theme-heading h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-}
-
-.theme-heading .count {
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-
-.topic-panel {
+  .topic-panel {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1000px) {
-  
-.theme-block {
-  margin-top: 0.85rem;
-}
-
-.theme-block:first-of-type {
-  margin-top: 0.15rem;
-}
-
-.theme-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  margin-bottom: 0.55rem;
-  padding: 0 0.15rem;
-}
-
-.theme-heading h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-}
-
-.theme-heading .count {
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-
-.topic-panel {
+  .topic-panel {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+@media (max-width: 900px) {
+  .notes-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    justify-content: stretch;
+  }
+
+  .filters {
+    flex: 1;
+  }
+
+  .filter-subject {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 800px) {
-  
-.theme-block {
-  margin-top: 0.85rem;
-}
-
-.theme-block:first-of-type {
-  margin-top: 0.15rem;
-}
-
-.theme-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  margin-bottom: 0.55rem;
-  padding: 0 0.15rem;
-}
-
-.theme-heading h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-}
-
-.theme-heading .count {
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-
-.topic-panel {
+  .topic-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 700px) {
-  .filters {
+@media (max-width: 560px) {
+  .topic-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .header-actions {
     flex-direction: column;
     align-items: stretch;
   }
-}
 
-@media (max-width: 560px) {
-  
-.theme-block {
-  margin-top: 0.85rem;
-}
-
-.theme-block:first-of-type {
-  margin-top: 0.15rem;
-}
-
-.theme-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  margin-bottom: 0.55rem;
-  padding: 0 0.15rem;
-}
-
-.theme-heading h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-}
-
-.theme-heading .count {
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-
-.topic-panel {
-    grid-template-columns: 1fr;
+  .btn-row {
+    width: 100%;
   }
 }
 </style>
