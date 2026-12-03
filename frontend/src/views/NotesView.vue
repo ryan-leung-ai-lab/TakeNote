@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import SubjectIcon from '@/components/SubjectIcon.vue'
 import { getErrorMessage } from '@/api/client'
 import type { Note } from '@/types'
 import { useNotesStore } from '@/stores/notes'
@@ -61,8 +62,8 @@ interface SubjectGroup {
   subjectId: number
   name: string
   color: string
+  icon?: string
   themes: ThemeGroup[]
-  topicCount: number
 }
 
 const PAGE_SIZE = 10
@@ -143,15 +144,15 @@ const subjectGroups = computed<SubjectGroup[]>(() => {
   }
 
   const groups: SubjectGroup[] = []
-  const pushSubject = (sid: number, name: string, color: string) => {
+  const pushSubject = (sid: number, name: string, color: string, icon?: string) => {
     const themeGroups = buildThemesForSubject(sid)
     if (!themeGroups.length) return
     groups.push({
       subjectId: sid,
       name,
       color,
+      icon,
       themes: themeGroups,
-      topicCount: themeGroups.reduce((sum, t) => sum + t.notes.length, 0),
     })
   }
 
@@ -161,13 +162,14 @@ const subjectGroups = computed<SubjectGroup[]>(() => {
       subjectId.value,
       s?.name || subjectName.value || `Subject ${subjectId.value}`,
       s?.color || '#2A6F97',
+      s?.icon,
     )
     return groups
   }
 
   const seen = new Set<number>()
   for (const s of subjects.items) {
-    pushSubject(s.id, s.name, s.color)
+    pushSubject(s.id, s.name, s.color, s.icon)
     seen.add(s.id)
   }
   for (const n of notes.items) {
@@ -409,19 +411,22 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
     <div v-else class="groups">
       <section v-for="subject in subjectGroups" :key="subject.subjectId" class="subject-group">
         <header v-if="!isSubjectPage" class="group-heading">
-          <span class="subject-dot" :style="{ background: subject.color }" aria-hidden="true" />
+          <SubjectIcon
+            class="subject-mark"
+            :name="subject.icon"
+            :color="subject.color"
+            :size="22"
+          />
           <RouterLink
             class="subject-link"
             :to="{ name: 'notes-subject', params: { subjectId: String(subject.subjectId) } }"
           >
             <h2>{{ subject.name }}</h2>
           </RouterLink>
-          <span class="muted count">
-            {{ subject.topicCount }} topic{{ subject.topicCount === 1 ? '' : 's' }}
-          </span>
         </header>
 
-        <div v-for="theme in subject.themes" :key="theme.themeId" class="theme-block">
+        <div class="theme-grid">
+          <div v-for="theme in subject.themes" :key="theme.themeId" class="theme-block">
           <header class="theme-heading">
             <h3>{{ theme.name }}</h3>
             <span class="muted count">
@@ -520,6 +525,7 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
               {{ p }}
             </button>
           </nav>
+          </div>
         </div>
       </section>
     </div>
@@ -655,11 +661,15 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 
 .group-heading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.55rem 0.7rem;
   margin-bottom: 0.65rem;
   padding: 0 0.15rem;
+}
+
+.group-heading .subject-mark {
+  flex-shrink: 0;
 }
 
 .subject-link {
@@ -684,18 +694,15 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   letter-spacing: -0.03em;
 }
 
-.group-heading .count {
-  font-size: 0.8rem;
-  font-weight: 650;
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.15rem;
+  align-items: start;
 }
-
 
 .theme-block {
-  margin-top: 0.85rem;
-}
-
-.theme-block:first-of-type {
-  margin-top: 0.15rem;
+  min-width: 0;
 }
 
 .theme-heading {
@@ -907,6 +914,10 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 }
 
 @media (max-width: 800px) {
+  .theme-grid {
+    grid-template-columns: 1fr;
+  }
+
   .topic-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
