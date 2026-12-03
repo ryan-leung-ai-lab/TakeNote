@@ -260,6 +260,8 @@ type MarkdownAction =
   | 'code'
   | 'image'
   | 'hr'
+  | 'table'
+  | 'latex'
 
 const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'bold', label: 'Bold', title: 'Bold (Ctrl/⌘+B)' },
@@ -275,6 +277,8 @@ const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'code', label: 'Code block', title: 'Code block (Ctrl/⌘+Shift+E)' },
   { id: 'image', label: 'Image', title: 'Insert image' },
   { id: 'hr', label: 'HR', title: 'Horizontal rule' },
+  { id: 'table', label: 'Table', title: 'Insert table' },
+  { id: 'latex', label: 'LaTeX', title: 'LaTeX $...$ or $$...$$ (multi-line)' },
 ]
 
 function prefixLines(text: string, prefixForIndex: (i: number) => string) {
@@ -384,6 +388,31 @@ function applyMarkdown(action: MarkdownAction) {
       insertion = `${needsLead ? '\n' : ''}\n---\n${needsTrail ? '\n' : ''}`
       selectFrom = start + insertion.length
       selectTo = selectFrom
+      break
+    }
+    case 'table': {
+      const needsLead = before.length > 0 && !before.endsWith('\n')
+      const needsTrail = after.length > 0 && !after.startsWith('\n')
+      const scaffold =
+        '| Header | Header | Header |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n| Cell | Cell | Cell |'
+      const lead = needsLead ? '\n\n' : before.length > 0 ? '\n' : ''
+      const trail = needsTrail ? '\n' : ''
+      insertion = `${lead}${scaffold}${trail}`
+      selectFrom = start + lead.length
+      selectTo = selectFrom + scaffold.length
+      break
+    }
+    case 'latex': {
+      const body = selected || 'formula'
+      if (selected.includes('\n')) {
+        insertion = `$$\n${body}\n$$`
+        selectFrom = start + 3
+        selectTo = selectFrom + body.length
+      } else {
+        insertion = `$${body}$`
+        selectFrom = start + 1
+        selectTo = selectFrom + body.length
+      }
       break
     }
   }
