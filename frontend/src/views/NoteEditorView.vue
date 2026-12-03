@@ -761,7 +761,11 @@ async function downloadPdf() {
   }
   exporting.value = true
   try {
-    await exportPdf(title, content)
+    await exportPdf(title, content, {
+      fontFamily: editorTextStyle.value.fontFamily,
+      fontSizePx: Number(editorFontSize.value),
+      lineHeight: editorTextStyle.value.lineHeight,
+    })
     toast.success('PDF downloaded')
   } catch (e) {
     toast.error(getErrorMessage(e))

@@ -72,6 +72,67 @@ export type ExportNoteSection = {
   subjectName?: string
 }
 
+/** Style mirrored from NoteEditorView live preview (View mode). */
+export type PdfExportStyle = {
+  fontFamily: string
+  fontSizePx: number
+  lineHeight?: number
+}
+
+type PdfBaseFont = 'times' | 'helvetica' | 'courier'
+
+const DEFAULT_PDF_STYLE: PdfExportStyle = {
+  fontFamily: "'Times New Roman', Times, serif",
+  fontSizePx: 14,
+  lineHeight: 1.55,
+}
+
+/** Match preview heading em scale (NoteEditorView `.preview-scroll`). */
+const HEADING_EM: Record<number, number> = {
+  1: 2,
+  2: 1.5,
+  3: 1.25,
+  4: 1.125,
+  5: 1,
+  6: 0.875,
+}
+
+/** CSS px → PDF pt (96dpi). */
+function pxToPt(px: number): number {
+  return (px * 72) / 96
+}
+
+function resolveCssFontFamily(family: string): string {
+  const raw = family.trim()
+  if (raw.includes('var(--font-mono)')) {
+    return "'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace"
+  }
+  if (raw.includes('var(--font-body)')) {
+    return "'Figtree', 'Segoe UI', sans-serif"
+  }
+  if (raw.includes('var(--font-display)')) {
+    return "'Syne', 'Avenir Next', sans-serif"
+  }
+  return raw || DEFAULT_PDF_STYLE.fontFamily
+}
+
+function resolvePdfBaseFont(family: string): PdfBaseFont {
+  const f = resolveCssFontFamily(family).toLowerCase()
+  if (
+    f.includes('mono') ||
+    f.includes('consolas') ||
+    f.includes('courier') ||
+    f.includes('menlo') ||
+    f.includes('plex mono')
+  ) {
+    return 'courier'
+  }
+  if (f.includes('times') || f.includes('georgia') || f.includes('serif')) {
+    return 'times'
+  }
+  return 'helvetica'
+}
+
 /** jsPDF Helvetica / WinAnsi-safe printable ASCII + Latin-1. */
 function isPdfTextSafe(text: string): boolean {
   for (let i = 0; i < text.length; i += 1) {
@@ -85,34 +146,62 @@ function isPdfTextSafe(text: string): boolean {
 type PdfCtx = {
   pdf: jsPDF
   margin: number
+  contentTop: number
   pageWidth: number
   pageHeight: number
   contentWidth: number
   y: number
   x: number
+  bodySize: number
+  lineHeight: number
+  baseFont: PdfBaseFont
+  cssFontFamily: string
 }
 
-function createPdfCtx(): PdfCtx {
+function createPdfCtx(style: PdfExportStyle = DEFAULT_PDF_STYLE): PdfCtx {
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' })
   const margin = 48
+  const contentTop = 56 // room for top-right page number header
   const pageWidth = pdf.internal.pageSize.getWidth()
   const pageHeight = pdf.internal.pageSize.getHeight()
+  const cssFontFamily = resolveCssFontFamily(style.fontFamily || DEFAULT_PDF_STYLE.fontFamily)
+  const bodySize = pxToPt(style.fontSizePx || DEFAULT_PDF_STYLE.fontSizePx)
   return {
     pdf,
     margin,
+    contentTop,
     pageWidth,
     pageHeight,
     contentWidth: pageWidth - margin * 2,
-    y: margin,
+    y: contentTop,
     x: margin,
+    bodySize,
+    lineHeight: style.lineHeight ?? DEFAULT_PDF_STYLE.lineHeight!,
+    baseFont: resolvePdfBaseFont(cssFontFamily),
+    cssFontFamily,
   }
 }
 
 function ensureSpace(ctx: PdfCtx, height: number) {
   if (ctx.y + height <= ctx.pageHeight - ctx.margin) return
   ctx.pdf.addPage()
-  ctx.y = ctx.margin
+  ctx.y = ctx.contentTop
   ctx.x = ctx.margin
+}
+
+function stampPageNumbers(ctx: PdfCtx) {
+  const total = ctx.pdf.getNumberOfPages()
+  const fontSize = 9
+  for (let i = 1; i <= total; i += 1) {
+    ctx.pdf.setPage(i)
+    ctx.pdf.setFont('helvetica', 'normal')
+    ctx.pdf.setFontSize(fontSize)
+    ctx.pdf.setTextColor(100, 110, 125)
+    const label = String(i)
+    const width = ctx.pdf.getTextWidth(label)
+    ctx.pdf.text(label, ctx.pageWidth - ctx.margin - width, 28)
+  }
+  ctx.pdf.setTextColor(21, 32, 51)
 }
 
 function advanceY(ctx: PdfCtx, amount: number) {
@@ -155,8 +244,8 @@ async function drawHtmlSnippet(
     'background:#ffffff',
     'color:#152033',
     `font-size:${opts.fontSizePt}pt`,
-    "font-family:'Figtree','Segoe UI',sans-serif",
-    'line-height:1.45',
+    `font-family:${ctx.cssFontFamily}`,
+    `line-height:${ctx.lineHeight}`,
     'padding:2px 4px',
     'display:inline-block',
     opts.maxWidthPt ? `max-width:${opts.maxWidthPt}pt` : '',
@@ -213,7 +302,7 @@ async function drawKatex(
     ctx.pdf.setFontSize(fontSizePt * 0.95)
     const widthLimit = displayMode ? ctx.contentWidth : Math.max(40, ctx.margin + ctx.contentWidth - ctx.x)
     const lines = ctx.pdf.splitTextToSize(fallback, widthLimit) as string[]
-    const lineH = fontSizePt * 1.25
+    const lineH = fontSizePt * ctx.lineHeight
     const height = Math.max(lineH, lines.length * lineH)
     ensureSpace(ctx, height)
     let y = ctx.y + fontSizePt
@@ -223,7 +312,7 @@ async function drawKatex(
       maxW = Math.max(maxW, ctx.pdf.getTextWidth(line))
       y += lineH
     }
-    ctx.pdf.setFont('helvetica', 'normal')
+    ctx.pdf.setFont(ctx.baseFont, 'normal')
     return { width: displayMode ? ctx.contentWidth : maxW, height }
   }
 }
@@ -310,14 +399,14 @@ function setTextStyle(ctx: PdfCtx, piece: Extract<InlinePiece, { kind: 'text' }>
   } else {
     const style =
       piece.bold && piece.italic ? 'bolditalic' : piece.bold ? 'bold' : piece.italic ? 'italic' : 'normal'
-    ctx.pdf.setFont('helvetica', style)
+    ctx.pdf.setFont(ctx.baseFont, style)
   }
   ctx.pdf.setFontSize(fontSizePt)
   ctx.pdf.setTextColor(21, 32, 51)
 }
 
 async function writeInlinePieces(ctx: PdfCtx, pieces: InlinePiece[], fontSizePt: number) {
-  const lineH = fontSizePt * 1.4
+  const lineH = fontSizePt * ctx.lineHeight
   ensureSpace(ctx, lineH)
   ctx.x = ctx.margin
 
@@ -410,11 +499,11 @@ async function writePlainParagraph(ctx: PdfCtx, text: string, fontSizePt: number
     return
   }
 
-  ctx.pdf.setFont('helvetica', 'normal')
+  ctx.pdf.setFont(ctx.baseFont, 'normal')
   ctx.pdf.setFontSize(fontSizePt)
   ctx.pdf.setTextColor(21, 32, 51)
   const lines = ctx.pdf.splitTextToSize(text, ctx.contentWidth - indent) as string[]
-  const lineH = fontSizePt * 1.4
+  const lineH = fontSizePt * ctx.lineHeight
   for (const line of lines) {
     ensureSpace(ctx, lineH)
     ctx.pdf.text(line, ctx.margin + indent, ctx.y + fontSizePt)
@@ -422,7 +511,8 @@ async function writePlainParagraph(ctx: PdfCtx, text: string, fontSizePt: number
   }
 }
 
-async function writeCodeBlock(ctx: PdfCtx, code: string, fontSizePt = 9.5) {
+async function writeCodeBlock(ctx: PdfCtx, code: string) {
+  const fontSizePt = Math.max(8, ctx.bodySize * 0.85)
   const pad = 8
   ctx.pdf.setFont('courier', 'normal')
   ctx.pdf.setFontSize(fontSizePt)
@@ -440,11 +530,16 @@ async function writeCodeBlock(ctx: PdfCtx, code: string, fontSizePt = 9.5) {
     y += lineH
   }
   advanceY(ctx, boxH + fontSizePt * 0.45)
-  ctx.pdf.setFont('helvetica', 'normal')
+  ctx.pdf.setFont(ctx.baseFont, 'normal')
+}
+
+function headingSize(ctx: PdfCtx, depth: number): number {
+  const em = HEADING_EM[Math.min(6, Math.max(1, depth))] ?? 1
+  return ctx.bodySize * em
 }
 
 async function writeTokens(ctx: PdfCtx, tokens: Token[]) {
-  const bodySize = 11
+  const bodySize = ctx.bodySize
 
   for (const token of tokens) {
     switch (token.type) {
@@ -453,7 +548,7 @@ async function writeTokens(ctx: PdfCtx, tokens: Token[]) {
         break
       case 'heading': {
         const t = token as Tokens.Heading
-        const size = t.depth === 1 ? 18 : t.depth === 2 ? 15 : 13
+        const size = headingSize(ctx, t.depth)
         const pieces = flattenInlines(t.tokens)
         if (pieces.length) await writeInlinePieces(ctx, pieces, size)
         else await writePlainParagraph(ctx, t.text, size)
@@ -473,14 +568,13 @@ async function writeTokens(ctx: PdfCtx, tokens: Token[]) {
         let index = typeof t.start === 'number' ? t.start : 1
         for (const item of t.items) {
           const bullet = t.ordered ? `${index}. ` : '• '
-          const indent = ctx.pdf.getTextWidth(bullet)
-          ensureSpace(ctx, bodySize * 1.4)
-          ctx.pdf.setFont('helvetica', 'normal')
+          ctx.pdf.setFont(ctx.baseFont, 'normal')
           ctx.pdf.setFontSize(bodySize)
+          const indent = ctx.pdf.getTextWidth(bullet)
+          ensureSpace(ctx, bodySize * ctx.lineHeight)
           ctx.pdf.text(bullet, ctx.margin, ctx.y + bodySize)
           ctx.x = ctx.margin + indent
           const pieces = flattenInlines(item.tokens)
-          // Write item body with hanging indent by temporarily reducing content width
           const savedMargin = ctx.margin
           const savedWidth = ctx.contentWidth
           ctx.margin = ctx.margin + indent
@@ -548,8 +642,8 @@ async function writeTokens(ctx: PdfCtx, tokens: Token[]) {
 }
 
 /** Build a text-embedded PDF from note body content only (no title/subject). */
-async function buildContentPdf(contents: string[]): Promise<jsPDF> {
-  const ctx = createPdfCtx()
+async function buildContentPdf(contents: string[], style?: PdfExportStyle): Promise<jsPDF> {
+  const ctx = createPdfCtx(style ?? DEFAULT_PDF_STYLE)
   let first = true
 
   for (const raw of contents) {
@@ -566,21 +660,26 @@ async function buildContentPdf(contents: string[]): Promise<jsPDF> {
 
     const tokens = marked.lexer(content || '') as Token[]
     if (!tokens.length) {
-      await writePlainParagraph(ctx, '(No body content)', 11)
+      await writePlainParagraph(ctx, '(No body content)', ctx.bodySize)
     } else {
       await writeTokens(ctx, tokens)
     }
   }
 
+  stampPageNumbers(ctx)
   return ctx.pdf
 }
 
 /**
- * Export note PDF: selectable text body only (no title).
- * KaTeX is embedded as crisp HTML raster snippets when needed; TeX source is the fallback.
+ * Export note PDF: selectable text body matching View-mode preview fonts/size.
+ * No title/subject headers. Page numbers at top-right. KaTeX may rasterize.
  */
-export async function exportPdf(title: string, content: string): Promise<void> {
-  const pdf = await buildContentPdf([content])
+export async function exportPdf(
+  title: string,
+  content: string,
+  style?: PdfExportStyle,
+): Promise<void> {
+  const pdf = await buildContentPdf([content], style)
   const blob = pdf.output('blob')
   if (!(blob instanceof Blob) || blob.size < 40) {
     throw new Error('PDF export produced an empty file')
@@ -590,9 +689,13 @@ export async function exportPdf(title: string, content: string): Promise<void> {
 }
 
 /** Test helper: build PDF blob from body content only (no download). */
-export async function buildPdfBlob(title: string, content: string): Promise<Blob> {
+export async function buildPdfBlob(
+  title: string,
+  content: string,
+  style?: PdfExportStyle,
+): Promise<Blob> {
   void title
-  const pdf = await buildContentPdf([content])
+  const pdf = await buildContentPdf([content], style)
   return pdf.output('blob')
 }
 
@@ -602,12 +705,16 @@ export async function buildPdfBlob(title: string, content: string): Promise<Blob
 export async function exportBatchPdf(
   sections: ExportNoteSection[],
   filename = 'batch-export',
+  style?: PdfExportStyle,
 ): Promise<void> {
   if (!sections.length) {
     throw new Error('Select at least one note to export')
   }
 
-  const pdf = await buildContentPdf(sections.map((s) => s.content))
+  const pdf = await buildContentPdf(
+    sections.map((s) => s.content),
+    style,
+  )
   const blob = pdf.output('blob')
   if (!(blob instanceof Blob) || blob.size < 40) {
     throw new Error('PDF export produced an empty file')
