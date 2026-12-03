@@ -111,7 +111,9 @@ async function submitTheme() {
 }
 
 async function removeTheme(id: number) {
-  if (!confirm('Delete this theme? It must have no topics.')) return
+  const theme = themes.items.find((t) => t.id === id)
+  const label = theme?.name ?? 'this theme'
+  if (!confirm(`Delete theme “${label}”? It must have no topics.`)) return
   try {
     await themes.remove(id)
     if (editingThemeId.value === id) resetThemeForm(true)
@@ -196,9 +198,18 @@ async function submit() {
 }
 
 async function remove(id: number) {
-  if (!confirm('Delete this subject and all related notes, cards, and quizzes?')) return
+  const subject = subjects.items.find((s) => s.id === id)
+  const label = subject?.name ?? 'this subject'
+  if (
+    !confirm(
+      `Delete subject “${label}” and all related notes, cards, and quizzes? This cannot be undone.`,
+    )
+  ) {
+    return
+  }
   try {
     await subjects.remove(id)
+    if (editingId.value === id) resetForm()
   } catch (e) {
     toast.error(getErrorMessage(e))
   }
@@ -252,12 +263,9 @@ async function remove(id: number) {
       </form>
 
       <form class="panel" @submit.prevent="submitTheme">
-        <h2>{{ editingThemeId ? 'Update theme' : 'New theme' }}</h2>
-        <p class="muted theme-hint">
-          Click empty space on a subject card to create a theme; click an existing theme to update it.
-        </p>
+        <h2>{{ editingThemeId ? 'Edit theme' : 'New theme' }}</h2>
         <div class="field">
-          <label for="theme-subject">Subject</label>
+          <label for="theme-subject">Subject name</label>
           <select id="theme-subject" v-model="themeForm.subjectId" required :disabled="!!editingThemeId">
             <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
@@ -364,11 +372,6 @@ async function remove(id: number) {
 .layout .panel h2 {
   margin-bottom: 0.85rem;
   font-size: 1.2rem;
-}
-
-.theme-hint {
-  margin: -0.35rem 0 0.85rem;
-  font-size: 0.86rem;
 }
 
 .theme-list {
