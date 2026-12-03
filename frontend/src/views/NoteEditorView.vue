@@ -183,8 +183,13 @@ async function load() {
 onMounted(load)
 watch(() => props.id, load)
 
+function isEditorFocused() {
+  return Boolean(editorEl.value && document.activeElement === editorEl.value)
+}
+
 useKeydown((e) => {
   if (!isModKey(e)) return
+
   // Save
   if (e.key.toLowerCase() === 's' && !e.shiftKey && !e.altKey) {
     e.preventDefault()
@@ -196,6 +201,30 @@ useKeydown((e) => {
     e.preventDefault()
     previewVisible.value = !previewVisible.value
     toast.success(previewVisible.value ? 'Preview shown' : 'Preview hidden')
+    return
+  }
+
+  if (!isEditorFocused() || e.altKey) return
+
+  const key = e.key.toLowerCase()
+  if (key === 'b' && !e.shiftKey) {
+    e.preventDefault()
+    applyMarkdown('bold')
+    return
+  }
+  if (key === 'i' && !e.shiftKey) {
+    e.preventDefault()
+    applyMarkdown('italic')
+    return
+  }
+  if (key === 'k' && !e.shiftKey) {
+    e.preventDefault()
+    applyMarkdown('link')
+    return
+  }
+  if (key === 'e' && e.shiftKey) {
+    e.preventDefault()
+    applyMarkdown('code')
   }
 })
 
@@ -228,14 +257,14 @@ type MarkdownAction =
   | 'quote'
 
 const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
-  { id: 'bold', label: 'B', title: 'Bold' },
-  { id: 'italic', label: 'I', title: 'Italic' },
-  { id: 'heading', label: 'H', title: 'Heading' },
-  { id: 'link', label: 'Link', title: 'Link' },
-  { id: 'bullet', label: '•', title: 'Bullet list' },
-  { id: 'numbered', label: '1.', title: 'Numbered list' },
-  { id: 'code', label: '</>', title: 'Code' },
-  { id: 'quote', label: '“”', title: 'Quote' },
+  { id: 'bold', label: 'Bold', title: 'Bold (Ctrl/⌘+B)' },
+  { id: 'italic', label: 'Italic', title: 'Italic (Ctrl/⌘+I)' },
+  { id: 'heading', label: 'H2', title: 'Heading' },
+  { id: 'link', label: 'Link', title: 'Link (Ctrl/⌘+K)' },
+  { id: 'bullet', label: '• List', title: 'Bullet list' },
+  { id: 'numbered', label: '1. List', title: 'Numbered list' },
+  { id: 'code', label: 'Code', title: 'Code (Ctrl/⌘+Shift+E)' },
+  { id: 'quote', label: 'Quote', title: 'Quote' },
 ]
 
 function prefixLines(text: string, prefixForIndex: (i: number) => string) {
@@ -691,22 +720,27 @@ async function downloadPdf() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.32rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-elevated) 88%, var(--accent-soft));
 }
 
 .md-tool {
   appearance: none;
-  min-width: 2rem;
-  height: 1.9rem;
-  padding: 0 0.45rem;
+  min-width: 2.2rem;
+  height: 2rem;
+  padding: 0 0.55rem;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
