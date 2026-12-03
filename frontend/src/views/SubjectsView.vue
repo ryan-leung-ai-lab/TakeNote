@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage } from '@/api/client'
@@ -219,6 +219,23 @@ async function remove(id: number) {
     toast.error(getErrorMessage(e))
   }
 }
+
+async function beginCreateSubject() {
+  resetForm()
+  await nextTick()
+  document.getElementById('name')?.focus()
+  document.querySelector('.subject-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+async function beginCreateTheme() {
+  resetThemeForm(true)
+  if (!themeForm.subjectId) {
+    themeForm.subjectId = subjects.items[0]?.id
+  }
+  await nextTick()
+  document.getElementById('theme-name')?.focus()
+  document.querySelector('.theme-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
 </script>
 
 <template>
@@ -226,6 +243,10 @@ async function remove(id: number) {
     <header class="page-header">
       <div>
         <h1>Subjects</h1>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="button" @click="beginCreateSubject">Create subject</button>
+        <button class="btn btn-soft" type="button" @click="beginCreateTheme">Create theme</button>
       </div>
     </header>
 
