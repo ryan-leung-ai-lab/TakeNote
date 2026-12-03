@@ -41,7 +41,13 @@ const previewEl = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const mdFileInput = ref<HTMLInputElement | null>(null)
 const syncingScroll = ref(false)
-const previewVisible = ref(true)
+/** false = View mode (preview + meta only); true = Edit mode (Markdown editor shown). */
+const editMode = ref(false)
+
+function toggleEditMode() {
+  editMode.value = !editMode.value
+  toast.success(editMode.value ? 'Edit mode' : 'View mode')
+}
 
 const EDITOR_FONT_KEY = 'takenote-editor-font'
 const EDITOR_SIZE_KEY = 'takenote-editor-font-size'
@@ -197,11 +203,10 @@ useKeydown((e) => {
     void save()
     return
   }
-  // Toggle preview
+  // Toggle View / Edit mode
   if (e.key.toLowerCase() === 'p' && e.shiftKey && !e.altKey) {
     e.preventDefault()
-    previewVisible.value = !previewVisible.value
-    toast.success(previewVisible.value ? 'Preview shown' : 'Preview hidden')
+    toggleEditMode()
     return
   }
 
@@ -773,8 +778,8 @@ async function downloadPdf() {
       </div>
       <div class="btn-row">
         <button class="btn btn-soft" type="button" @click="mdFileInput?.click()">Import .md</button>
-        <button class="btn btn-ghost" type="button" @click="previewVisible = !previewVisible">
-          {{ previewVisible ? 'Hide preview' : 'Show preview' }}
+        <button class="btn btn-ghost" type="button" @click="toggleEditMode">
+          {{ editMode ? 'View mode' : 'Edit mode' }}
         </button>
         <button class="btn btn-ghost" type="button" @click="downloadMd">Export .md</button>
         <button class="btn btn-ghost" type="button" :disabled="exporting" @click="downloadPdf">
@@ -805,8 +810,8 @@ async function downloadPdf() {
     <LoadingBlock v-if="!loaded" />
 
     <div v-else class="editor-shell">
-      <div class="split" :class="{ 'preview-off': !previewVisible }">
-        <div class="panel pane">
+      <div class="split" :class="{ 'view-mode': !editMode }">
+        <div v-show="editMode" class="panel pane">
           <div class="pane-head">
             <label for="content">Markdown</label>
             <div class="pane-prefs">
@@ -922,7 +927,7 @@ async function downloadPdf() {
             </div>
           </div>
 
-          <div v-show="previewVisible" class="preview-block">
+          <div class="preview-block">
             <div
               ref="previewEl"
               class="markdown-body preview-scroll"
@@ -1019,8 +1024,8 @@ async function downloadPdf() {
   align-items: start;
 }
 
-.split.preview-off {
-  grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
+.split.view-mode {
+  grid-template-columns: 1fr;
 }
 
 .pane {
@@ -1280,7 +1285,7 @@ async function downloadPdf() {
 
 @media (max-width: 900px) {
   .split,
-  .split.preview-off {
+  .split.view-mode {
     grid-template-columns: 1fr;
   }
 

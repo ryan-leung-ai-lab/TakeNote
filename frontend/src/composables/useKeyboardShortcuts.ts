@@ -29,7 +29,7 @@ export const SHORTCUT_ROWS: { keys: string; action: string; scope?: string }[] =
   { keys: 'Ctrl/⌘ + /', action: 'Show shortcuts help' },
   { keys: 'Esc', action: 'Close shortcuts help' },
   { keys: 'Ctrl/⌘ + S', action: 'Save note', scope: 'Note editor' },
-  { keys: 'Ctrl/⌘ + Shift + P', action: 'Toggle markdown preview', scope: 'Note editor' },
+  { keys: 'Ctrl/⌘ + Shift + P', action: 'Toggle View / Edit mode', scope: 'Note editor' },
   { keys: 'Ctrl/⌘ + B', action: 'Bold', scope: 'Note editor' },
   { keys: 'Ctrl/⌘ + I', action: 'Italic', scope: 'Note editor' },
   { keys: 'Ctrl/⌘ + K', action: 'Insert link', scope: 'Note editor' },
