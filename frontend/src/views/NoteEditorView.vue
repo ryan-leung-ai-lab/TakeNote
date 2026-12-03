@@ -185,8 +185,7 @@ async function load() {
     form.subjectId = qSubject || subjects.items[0]?.id
     form.themeId = pickDefaultTheme(form.subjectId)
     form.title = ''
-    form.content =
-      '# New topic\n\nStart writing…\n\nInline math: $E=mc^2$\n\nBlock math:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n'
+    form.content = ''
     form.tags = ''
     form.isFavorite = false
     loaded.value = true
