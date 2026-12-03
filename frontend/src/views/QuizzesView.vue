@@ -37,7 +37,6 @@ onMounted(async () => {
     <header class="page-header">
       <div>
         <h1>Quizzes</h1>
-        <p>Short checks to reinforce what you’ve studied.</p>
       </div>
     </header>
 
