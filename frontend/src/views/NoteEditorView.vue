@@ -177,6 +177,8 @@ watch(
 
 async function load() {
   loaded.value = false
+  // New topic → Edit mode; existing topic → View mode (also resets after create→replace).
+  editMode.value = isNew.value
   await Promise.all([subjects.fetchAll(), themes.fetchAll()])
   if (isNew.value) {
     const qSubject = route.query.subjectId ? Number(route.query.subjectId) : undefined
