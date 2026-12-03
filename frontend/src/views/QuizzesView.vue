@@ -45,9 +45,13 @@ onMounted(async () => {
         <h1>Quizzes</h1>
       </div>
       <div class="header-actions">
-        <div class="field filter-subject">
-          <label for="quiz-subject">Subject</label>
-          <select id="quiz-subject" :value="subjectId ?? ''" @change="onSubjectChange">
+        <div class="filter-subject">
+          <select
+            id="quiz-subject"
+            aria-label="Subject"
+            :value="subjectId ?? ''"
+            @change="onSubjectChange"
+          >
             <option value="">All subjects</option>
             <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
