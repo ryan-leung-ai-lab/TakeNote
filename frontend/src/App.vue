@@ -92,11 +92,11 @@ useKeydown((e) => {
   <div class="app-shell">
     <aside class="sidebar" :class="{ open: navOpen }">
       <RouterLink class="brand" to="/" @click="navOpen = false">
-        <div class="brand-mark">T</div>
-        <div class="brand-text">
+        <div class="brand-top">
+          <div class="brand-mark">T</div>
           <span class="brand-name">TakeNote</span>
-          <span class="brand-tag">Learn once. Persist longer.</span>
         </div>
+        <span class="brand-tag">Learn once. Persist longer.</span>
       </RouterLink>
 
       <nav class="nav-links">
