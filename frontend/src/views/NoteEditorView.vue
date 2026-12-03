@@ -189,6 +189,115 @@ function insertAtCursor(text: string) {
   })
 }
 
+type MarkdownAction =
+  | 'bold'
+  | 'italic'
+  | 'heading'
+  | 'link'
+  | 'bullet'
+  | 'numbered'
+  | 'code'
+  | 'quote'
+
+const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
+  { id: 'bold', label: 'B', title: 'Bold' },
+  { id: 'italic', label: 'I', title: 'Italic' },
+  { id: 'heading', label: 'H', title: 'Heading' },
+  { id: 'link', label: 'Link', title: 'Link' },
+  { id: 'bullet', label: '•', title: 'Bullet list' },
+  { id: 'numbered', label: '1.', title: 'Numbered list' },
+  { id: 'code', label: '</>', title: 'Code' },
+  { id: 'quote', label: '“”', title: 'Quote' },
+]
+
+function prefixLines(text: string, prefixForIndex: (i: number) => string) {
+  const lines = text.length ? text.split('\n') : ['']
+  return lines.map((line, i) => `${prefixForIndex(i)}${line}`).join('\n')
+}
+
+function applyMarkdown(action: MarkdownAction) {
+  const el = editorEl.value
+  if (!el) return
+
+  const start = el.selectionStart
+  const end = el.selectionEnd
+  const selected = form.content.slice(start, end)
+  const before = form.content.slice(0, start)
+  const after = form.content.slice(end)
+
+  let insertion = ''
+  let selectFrom = start
+  let selectTo = start
+
+  switch (action) {
+    case 'bold': {
+      const body = selected || 'bold text'
+      insertion = `**${body}**`
+      selectFrom = start + 2
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'italic': {
+      const body = selected || 'italic text'
+      insertion = `*${body}*`
+      selectFrom = start + 1
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'heading': {
+      const body = selected || 'Heading'
+      insertion = `## ${body}`
+      selectFrom = start + 3
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'link': {
+      const body = selected || 'link text'
+      insertion = `[${body}](https://)`
+      selectFrom = start + body.length + 3
+      selectTo = selectFrom + 'https://'.length
+      break
+    }
+    case 'bullet': {
+      insertion = prefixLines(selected, () => '- ')
+      selectFrom = start
+      selectTo = start + insertion.length
+      break
+    }
+    case 'numbered': {
+      insertion = prefixLines(selected, (i) => `${i + 1}. `)
+      selectFrom = start
+      selectTo = start + insertion.length
+      break
+    }
+    case 'code': {
+      if (selected.includes('\n') || !selected) {
+        const body = selected || 'code'
+        insertion = `\`\`\`\n${body}\n\`\`\``
+        selectFrom = start + 4
+        selectTo = selectFrom + body.length
+      } else {
+        insertion = `\`${selected}\``
+        selectFrom = start + 1
+        selectTo = selectFrom + selected.length
+      }
+      break
+    }
+    case 'quote': {
+      insertion = prefixLines(selected, () => '> ')
+      selectFrom = start
+      selectTo = start + insertion.length
+      break
+    }
+  }
+
+  form.content = `${before}${insertion}${after}`
+  nextTick(() => {
+    el.focus()
+    el.setSelectionRange(selectFrom, selectTo)
+  })
+}
+
 async function uploadImageFile(file: File) {
   if (!file.type.startsWith('image/')) {
     toast.error('Only image files are supported')
@@ -383,7 +492,27 @@ async function downloadPdf() {
       <div class="split" :class="{ 'preview-off': !previewVisible }">
         <div class="panel pane">
           <div class="pane-head">
-            <label for="content">Markdown</label>
+            <div class="pane-head-main">
+              <label for="content">Markdown</label>
+              <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting">
+                <button
+                  v-for="tool in markdownTools"
+                  :key="tool.id"
+                  class="md-tool"
+                  type="button"
+                  :class="{
+                    'is-bold': tool.id === 'bold',
+                    'is-italic': tool.id === 'italic',
+                  }"
+                  :title="tool.title"
+                  :aria-label="tool.title"
+                  @mousedown.prevent
+                  @click="applyMarkdown(tool.id)"
+                >
+                  {{ tool.label }}
+                </button>
+              </div>
+            </div>
             <div class="pane-prefs">
               <label class="pref">
                 <span>Font style</span>
@@ -512,13 +641,64 @@ async function downloadPdf() {
   margin-bottom: 0.5rem;
 }
 
-.pane-head > label,
+.pane-head-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  min-width: 0;
+}
+
+.pane-head-main > label,
 .pane > label {
   display: block;
   font-size: 0.82rem;
   font-weight: 650;
   color: var(--text-muted);
   margin-bottom: 0;
+}
+
+.md-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.md-tool {
+  appearance: none;
+  min-width: 2rem;
+  height: 1.9rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.md-tool.is-bold {
+  font-weight: 800;
+}
+
+.md-tool.is-italic {
+  font-style: italic;
+}
+
+.md-tool:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.md-tool:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .pane-prefs {
