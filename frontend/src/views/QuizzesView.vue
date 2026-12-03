@@ -45,7 +45,7 @@ onMounted(async () => {
         <h1>Quizzes</h1>
       </div>
       <div class="header-actions">
-        <div class="filter-subject">
+        <div class="field filter-subject">
           <select
             id="quiz-subject"
             aria-label="Subject"
@@ -89,6 +89,7 @@ onMounted(async () => {
 
 .filter-subject {
   margin: 0;
+  margin-bottom: 0;
   min-width: min(14rem, 42vw);
 }
 

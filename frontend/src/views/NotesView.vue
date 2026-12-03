@@ -376,7 +376,7 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
       </div>
       <div class="header-actions">
         <div class="filters">
-          <div class="filter-subject">
+          <div class="field filter-subject">
             <select id="subject" v-model="subjectId" aria-label="Subject">
               <option :value="undefined">All subjects</option>
               <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
@@ -556,12 +556,8 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 
 .filter-subject {
   margin: 0;
+  margin-bottom: 0;
   min-width: min(14rem, 42vw);
-}
-
-.filter-subject select {
-  padding: 0.45rem 0.65rem;
-  min-height: 2.4rem;
 }
 
 .check {
