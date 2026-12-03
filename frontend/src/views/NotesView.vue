@@ -392,7 +392,6 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
           </label>
         </div>
         <div class="btn-row">
-          <RouterLink v-if="isSubjectPage" class="btn btn-ghost" to="/notes">All subjects</RouterLink>
           <RouterLink class="btn" :to="newNoteTo">New topic</RouterLink>
         </div>
       </div>
