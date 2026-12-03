@@ -322,6 +322,7 @@ type LatexSnippetId =
   | 'neq'
   | 'infty'
   | 'partial'
+  | 'rightarrow'
   | 'vec'
   | 'text'
 
@@ -344,6 +345,7 @@ const latexSnippets: { id: LatexSnippetId; label: string; title: string }[] = [
   { id: 'neq', label: '\\neq', title: 'Not equal' },
   { id: 'infty', label: '\\infty', title: 'Infinity' },
   { id: 'partial', label: '\\partial', title: 'Partial' },
+  { id: 'rightarrow', label: '\\rightarrow', title: 'Right arrow' },
   { id: 'vec', label: '\\vec{}', title: 'Vector' },
   { id: 'text', label: '\\text{}', title: 'Text in math' },
 ]
@@ -608,7 +610,8 @@ function applyLatexSnippet(id: LatexSnippetId) {
     case 'geq':
     case 'neq':
     case 'infty':
-    case 'partial': {
+    case 'partial':
+    case 'rightarrow': {
       insertion = `\\${id}`
       selectFrom = start + insertion.length
       selectTo = selectFrom
