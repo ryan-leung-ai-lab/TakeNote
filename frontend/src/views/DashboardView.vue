@@ -129,7 +129,7 @@ function formatActivity(iso?: string) {
 
 .subject-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -165,6 +165,12 @@ function formatActivity(iso?: string) {
   margin-top: auto;
 }
 
+@media (max-width: 1100px) {
+  .subject-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 700px) {
   .hero-band {
     flex-direction: column;
@@ -178,6 +184,10 @@ function formatActivity(iso?: string) {
 
   .stat-inline div {
     align-items: flex-start;
+  }
+
+  .subject-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>
