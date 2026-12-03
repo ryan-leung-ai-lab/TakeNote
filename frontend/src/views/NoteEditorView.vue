@@ -29,6 +29,50 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const syncingScroll = ref(false)
 const previewVisible = ref(true)
 
+const EDITOR_FONT_KEY = 'takenote-editor-font'
+const EDITOR_SIZE_KEY = 'takenote-editor-font-size'
+
+type EditorFont = 'mono' | 'sans' | 'serif'
+type EditorSize = '14' | '16' | '18' | '20'
+
+const editorFontOptions: { value: EditorFont; label: string; family: string }[] = [
+  { value: 'mono', label: 'Mono', family: 'var(--font-mono)' },
+  { value: 'sans', label: 'Sans', family: 'var(--font-body)' },
+  { value: 'serif', label: 'Serif', family: "Georgia, 'Times New Roman', serif" },
+]
+
+const editorSizeOptions: { value: EditorSize; label: string }[] = [
+  { value: '14', label: '14' },
+  { value: '16', label: '16' },
+  { value: '18', label: '18' },
+  { value: '20', label: '20' },
+]
+
+function readStoredFont(): EditorFont {
+  const v = localStorage.getItem(EDITOR_FONT_KEY)
+  return v === 'sans' || v === 'serif' || v === 'mono' ? v : 'mono'
+}
+
+function readStoredSize(): EditorSize {
+  const v = localStorage.getItem(EDITOR_SIZE_KEY)
+  return v === '14' || v === '16' || v === '18' || v === '20' ? v : '16'
+}
+
+const editorFont = ref<EditorFont>(readStoredFont())
+const editorFontSize = ref<EditorSize>(readStoredSize())
+
+const editorTextStyle = computed(() => {
+  const family =
+    editorFontOptions.find((o) => o.value === editorFont.value)?.family ?? 'var(--font-mono)'
+  return {
+    fontFamily: family,
+    fontSize: `${editorFontSize.value}px`,
+  }
+})
+
+watch(editorFont, (v) => localStorage.setItem(EDITOR_FONT_KEY, v))
+watch(editorFontSize, (v) => localStorage.setItem(EDITOR_SIZE_KEY, v))
+
 const form = reactive({
   subjectId: undefined as number | undefined,
   themeId: undefined as number | undefined,
@@ -324,12 +368,33 @@ async function downloadPdf() {
 
       <div class="split" :class="{ 'preview-off': !previewVisible }">
         <div class="panel pane">
-          <label for="content">Markdown</label>
+          <div class="pane-head">
+            <label for="content">Markdown</label>
+            <div class="pane-prefs">
+              <label class="pref">
+                <span>Font style</span>
+                <select v-model="editorFont" aria-label="Markdown font style">
+                  <option v-for="opt in editorFontOptions" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}
+                  </option>
+                </select>
+              </label>
+              <label class="pref">
+                <span>Font size</span>
+                <select v-model="editorFontSize" aria-label="Markdown font size">
+                  <option v-for="opt in editorSizeOptions" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}px
+                  </option>
+                </select>
+              </label>
+            </div>
+          </div>
           <textarea
             id="content"
             ref="editorEl"
             v-model="form.content"
             rows="22"
+            :style="editorTextStyle"
             @paste="onPaste"
             @scroll="onEditorScroll"
           />
@@ -395,12 +460,45 @@ async function downloadPdf() {
   min-width: 0;
 }
 
-.pane label {
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.pane-head > label,
+.pane > label {
   display: block;
   font-size: 0.82rem;
   font-weight: 650;
   color: var(--text-muted);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0;
+}
+
+.pane-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem 0.75rem;
+}
+
+.pane-prefs .pref {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pane-prefs select {
+  min-width: 6.5rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.82rem;
 }
 
 .pane textarea,
@@ -417,9 +515,13 @@ async function downloadPdf() {
 .pane textarea {
   resize: none;
   font-family: var(--font-mono);
-  font-size: 0.92rem;
+  font-size: 16px;
   line-height: 1.55;
   outline: none;
+}
+
+.pane.preview > label {
+  margin-bottom: 0.5rem;
 }
 
 .pane textarea:focus {
