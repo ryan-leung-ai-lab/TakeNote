@@ -95,7 +95,7 @@ useKeydown((e) => {
         <div class="brand-mark">T</div>
         <div class="brand-text">
           <span class="brand-name">TakeNote</span>
-          <span class="brand-tag">Write. Review. Remember.</span>
+          <span class="brand-tag">Notes that stick</span>
         </div>
       </RouterLink>
 
