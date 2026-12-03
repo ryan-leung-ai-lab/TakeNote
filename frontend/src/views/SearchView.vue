@@ -36,7 +36,6 @@ async function runSearch() {
     <header class="page-header">
       <div>
         <h1>Search</h1>
-        <p>Find topics across every subject.</p>
       </div>
     </header>
 
