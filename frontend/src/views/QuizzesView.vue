@@ -56,11 +56,7 @@ onMounted(async () => {
     </header>
 
     <LoadingBlock v-if="loading" />
-    <EmptyState
-      v-else-if="!items.length"
-      title="No quizzes yet"
-      hint="Sample data includes an Algorithms warm-up quiz after first backend start."
-    />
+    <EmptyState v-else-if="!items.length" title="No quizzes yet" />
 
     <div v-else class="grid">
       <article v-for="q in items" :key="q.id" class="panel quiz-tile">
