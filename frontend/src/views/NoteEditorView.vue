@@ -45,30 +45,57 @@ const previewVisible = ref(true)
 const EDITOR_FONT_KEY = 'takenote-editor-font'
 const EDITOR_SIZE_KEY = 'takenote-editor-font-size'
 
-type EditorFont = 'mono' | 'sans' | 'serif'
-type EditorSize = '14' | '16' | '18' | '20'
+type EditorFont =
+  | 'mono'
+  | 'sans'
+  | 'serif'
+  | 'times'
+  | 'arial'
+  | 'tahoma'
+  | 'microsoft-jhenghei'
+
+const EDITOR_SIZE_VALUES = [
+  '12',
+  '14',
+  '16',
+  '18',
+  '20',
+  '22',
+  '24',
+  '26',
+  '28',
+  '30',
+  '32',
+] as const
+type EditorSize = (typeof EDITOR_SIZE_VALUES)[number]
 
 const editorFontOptions: { value: EditorFont; label: string; family: string }[] = [
   { value: 'mono', label: 'Mono', family: 'var(--font-mono)' },
   { value: 'sans', label: 'Sans', family: 'var(--font-body)' },
   { value: 'serif', label: 'Serif', family: "Georgia, 'Times New Roman', serif" },
+  { value: 'times', label: 'Times New Roman', family: "'Times New Roman', Times, serif" },
+  { value: 'arial', label: 'Arial', family: 'Arial, Helvetica, sans-serif' },
+  { value: 'tahoma', label: 'Tahoma', family: 'Tahoma, Geneva, sans-serif' },
+  {
+    value: 'microsoft-jhenghei',
+    label: '微軟正黑體',
+    family: "'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif",
+  },
 ]
 
-const editorSizeOptions: { value: EditorSize; label: string }[] = [
-  { value: '14', label: '14' },
-  { value: '16', label: '16' },
-  { value: '18', label: '18' },
-  { value: '20', label: '20' },
-]
+const editorSizeOptions: { value: EditorSize; label: string }[] = EDITOR_SIZE_VALUES.map((value) => ({
+  value,
+  label: value,
+}))
 
 function readStoredFont(): EditorFont {
   const v = localStorage.getItem(EDITOR_FONT_KEY)
-  return v === 'sans' || v === 'serif' || v === 'mono' ? v : 'mono'
+  return editorFontOptions.some((o) => o.value === v) ? (v as EditorFont) : 'mono'
 }
 
 function readStoredSize(): EditorSize {
   const v = localStorage.getItem(EDITOR_SIZE_KEY)
-  return v === '14' || v === '16' || v === '18' || v === '20' ? v : '16'
+  return EDITOR_SIZE_VALUES.includes(v as EditorSize) ? (v as EditorSize) : '16'
 }
 
 const editorFont = ref<EditorFont>(readStoredFont())
@@ -460,6 +487,10 @@ async function downloadPdf() {
 
     <div v-else class="editor-shell">
       <div class="meta panel">
+        <div class="field field-title">
+          <label for="title">Topic title</label>
+          <input id="title" v-model="form.title" maxlength="255" required />
+        </div>
         <div class="field">
           <label for="subject">Subject</label>
           <select id="subject" v-model="form.subjectId" required>
@@ -471,10 +502,6 @@ async function downloadPdf() {
           <select id="theme" v-model="form.themeId" required>
             <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
-        </div>
-        <div class="field field-title">
-          <label for="title">Topic title</label>
-          <input id="title" v-model="form.title" maxlength="255" required />
         </div>
         <div class="field field-tags">
           <label for="tags">Tags</label>
@@ -565,9 +592,9 @@ async function downloadPdf() {
   margin-bottom: 1.1rem;
   display: grid;
   grid-template-columns:
+    minmax(10rem, 1.5fr)
     minmax(7.5rem, 0.9fr)
     minmax(7.5rem, 0.9fr)
-    minmax(10rem, 1.4fr)
     minmax(8rem, 1.1fr)
     auto;
   gap: 0.65rem 0.85rem;
