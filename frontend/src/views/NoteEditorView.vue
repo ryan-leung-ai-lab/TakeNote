@@ -56,8 +56,9 @@ const previewEl = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const mdFileInput = ref<HTMLInputElement | null>(null)
 const syncingScroll = ref(false)
-/** false = View mode (preview + meta only); true = Edit mode (Markdown editor shown). */
-const editMode = ref(false)
+/** false = View mode (preview + meta only); true = Edit mode (Markdown editor shown).
+ * New topic opens in edit mode; existing notes default to view mode. */
+const editMode = ref(route.name === 'note-new')
 
 function toggleEditMode() {
   editMode.value = !editMode.value
