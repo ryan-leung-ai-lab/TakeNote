@@ -28,7 +28,6 @@ function formatActivity(iso?: string) {
     <header class="page-header">
       <div>
         <h1>Dashboard</h1>
-        <p>Subject → Theme → Topic at a glance, with flashcards and recent activity.</p>
       </div>
       <div class="btn-row">
         <RouterLink class="btn" to="/review">Start review</RouterLink>
@@ -40,9 +39,6 @@ function formatActivity(iso?: string) {
       <div class="hero-copy">
         <p class="brand-line">TakeNote</p>
         <h2>Capture ideas. Train recall.</h2>
-        <p class="muted">
-          A spacious workspace for subjects, themes, topics, spaced flashcards, and quick quizzes.
-        </p>
       </div>
       <div class="stat-inline" aria-label="Workspace totals">
         <div>
@@ -81,7 +77,6 @@ function formatActivity(iso?: string) {
           <span class="subject-dot" :style="{ background: s.color }" />
           <h3>{{ s.name }}</h3>
         </div>
-        <p class="muted clamp">{{ s.description || 'No description' }}</p>
         <div class="tile-meta">
           <span>{{ s.noteCount }} topics</span>
           <span>{{ s.flashcardCount }} cards</span>
@@ -118,12 +113,8 @@ function formatActivity(iso?: string) {
 
 .hero-band h2 {
   font-size: clamp(1.55rem, 3vw, 2.05rem);
-  margin-bottom: 0.45rem;
+  margin-bottom: 0;
   max-width: 18ch;
-}
-
-.hero-copy .muted {
-  max-width: 36rem;
 }
 
 .stat-inline {
@@ -180,14 +171,6 @@ function formatActivity(iso?: string) {
 
 .tile-top h3 {
   font-size: 1.12rem;
-}
-
-.clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 2.7em;
 }
 
 .tile-meta {
