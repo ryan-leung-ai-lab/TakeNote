@@ -120,6 +120,13 @@ function startEdit(id: number) {
   form.description = s.description || undefined
   form.color = s.color
   form.icon = s.icon || 'book'
+  themeForm.subjectId = id
+}
+
+function onItemActivate(id: number, event: MouseEvent | KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('button, a, input, select, textarea')) return
+  startEdit(id)
 }
 
 async function submit() {
@@ -202,8 +209,8 @@ async function remove(id: number) {
       </form>
 
       <form class="panel" @submit.prevent="submitTheme">
-        <h2>New theme</h2>
-        <p class="muted theme-hint">Themes sit under a subject (e.g. Physics → Force).</p>
+        <h2>{{ editingId ? 'Theme for this subject' : 'New theme' }}</h2>
+        <p class="muted theme-hint">Themes sit under a subject (e.g. Physics → Force). Click a subject card to edit it.</p>
         <div class="field">
           <label for="theme-subject">Subject</label>
           <select id="theme-subject" v-model="themeForm.subjectId" required>
@@ -228,7 +235,18 @@ async function remove(id: number) {
           hint="Create your first subject on the left."
         />
         <div v-else class="list">
-          <article v-for="s in subjects.items" :key="s.id" class="panel item">
+          <article
+            v-for="s in subjects.items"
+            :key="s.id"
+            class="panel item"
+            :class="{ selected: editingId === s.id }"
+            role="button"
+            tabindex="0"
+            :aria-label="`Edit ${s.name}`"
+            @click="onItemActivate(s.id, $event)"
+            @keydown.enter.prevent="onItemActivate(s.id, $event)"
+            @keydown.space.prevent="onItemActivate(s.id, $event)"
+          >
             <div class="item-main">
               <span class="subject-dot" :style="{ background: s.color }" />
               <div>
@@ -243,7 +261,7 @@ async function remove(id: number) {
                       type="button"
                       aria-label="Delete theme"
                       title="Delete theme"
-                      @click="removeTheme(t.id)"
+                      @click.stop="removeTheme(t.id)"
                     >
                       <span aria-hidden="true">✕</span>
                     </button>
@@ -253,20 +271,11 @@ async function remove(id: number) {
             </div>
             <div class="btn-row item-actions">
               <button
-                class="btn btn-ghost icon-btn"
-                type="button"
-                aria-label="Edit"
-                title="Edit"
-                @click="startEdit(s.id)"
-              >
-                <span aria-hidden="true">✎</span>
-              </button>
-              <button
                 class="btn btn-danger icon-btn"
                 type="button"
                 aria-label="Delete"
                 title="Delete"
-                @click="remove(s.id)"
+                @click.stop="remove(s.id)"
               >
                 <span aria-hidden="true">✕</span>
               </button>
@@ -340,11 +349,23 @@ async function remove(id: number) {
   justify-content: space-between;
   gap: 1rem;
   align-items: center;
-  transition: border-color 0.2s ease;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-.item:hover {
+.item:hover,
+.item:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+  outline: none;
+}
+
+.item:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.item.selected {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-surface));
 }
 
 .item-main {
