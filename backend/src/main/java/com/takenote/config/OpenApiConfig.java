@@ -14,7 +14,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("TakeNote API")
-                        .description("Notion + Anki hybrid study notes REST API")
+                        .description("TakeNote study notes REST API")
                         .version("1.0.0")
                         .contact(new Contact().name("TakeNote")));
     }

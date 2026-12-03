@@ -1,8 +1,6 @@
 import axios, { type AxiosError } from 'axios'
 import type {
   ApiErrorBody,
-  Flashcard,
-  FlashcardRequest,
   Note,
   NoteReorderRequest,
   NoteRequest,
@@ -95,22 +93,6 @@ export const attachmentsApi = {
       })
       .then((r) => r.data)
   },
-}
-
-export const flashcardsApi = {
-  list: (params?: { subjectId?: number; page?: number; size?: number }) =>
-    api.get<PageResponse<Flashcard>>('/flashcards', { params }).then((r) => r.data),
-  reviewQueue: (subjectId?: number) =>
-    api
-      .get<Flashcard[]>('/flashcards/review', { params: subjectId ? { subjectId } : undefined })
-      .then((r) => r.data),
-  get: (id: number) => api.get<Flashcard>(`/flashcards/${id}`).then((r) => r.data),
-  create: (body: FlashcardRequest) => api.post<Flashcard>('/flashcards', body).then((r) => r.data),
-  update: (id: number, body: FlashcardRequest) =>
-    api.put<Flashcard>(`/flashcards/${id}`, body).then((r) => r.data),
-  review: (id: number, known: boolean) =>
-    api.post<Flashcard>(`/flashcards/${id}/review`, { known }).then((r) => r.data),
-  remove: (id: number) => api.delete(`/flashcards/${id}`),
 }
 
 export const quizzesApi = {

@@ -17,7 +17,6 @@ export interface Subject {
   createdAt: string
   updatedAt: string
   noteCount: number
-  flashcardCount: number
   lastActivityAt?: string
 }
 
@@ -94,26 +93,6 @@ export interface NoteReorderRequest {
   orderedIds: number[]
 }
 
-export interface Flashcard {
-  id: number
-  subjectId: number
-  noteId?: number | null
-  front: string
-  back: string
-  difficulty: number
-  lastReviewedAt?: string | null
-  nextReviewAt?: string | null
-  createdAt: string
-}
-
-export interface FlashcardRequest {
-  subjectId: number
-  noteId?: number | null
-  front: string
-  back: string
-  difficulty?: number
-}
-
 export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE'
 
 export interface QuizQuestion {
@@ -160,7 +139,6 @@ export interface QuizAttemptResult {
 
 export interface SearchResult {
   notes: NoteSummary[]
-  flashcards: Flashcard[]
 }
 
 export interface ApiErrorBody {

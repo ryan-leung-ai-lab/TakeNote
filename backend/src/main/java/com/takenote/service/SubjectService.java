@@ -6,7 +6,6 @@ import com.takenote.entity.Subject;
 import com.takenote.exception.BadRequestException;
 import com.takenote.exception.ResourceNotFoundException;
 import com.takenote.mapper.EntityMapper;
-import com.takenote.repository.FlashcardRepository;
 import com.takenote.repository.NoteRepository;
 import com.takenote.repository.QuizRepository;
 import com.takenote.repository.SubjectRepository;
@@ -28,20 +27,17 @@ public class SubjectService {
     private final SubjectRepository subjectRepository;
     private final ThemeRepository themeRepository;
     private final NoteRepository noteRepository;
-    private final FlashcardRepository flashcardRepository;
     private final QuizRepository quizRepository;
     private final EntityMapper mapper;
 
     public SubjectService(SubjectRepository subjectRepository,
                           ThemeRepository themeRepository,
                           NoteRepository noteRepository,
-                          FlashcardRepository flashcardRepository,
                           QuizRepository quizRepository,
                           EntityMapper mapper) {
         this.subjectRepository = subjectRepository;
         this.themeRepository = themeRepository;
         this.noteRepository = noteRepository;
-        this.flashcardRepository = flashcardRepository;
         this.quizRepository = quizRepository;
         this.mapper = mapper;
     }
@@ -99,8 +95,6 @@ public class SubjectService {
         // Remove dependent rows first (SQLite FK / JPA orphan safety)
         quizRepository.findBySubjectId(id, org.springframework.data.domain.Pageable.unpaged())
                 .forEach(quizRepository::delete);
-        flashcardRepository.findBySubjectId(id, org.springframework.data.domain.Pageable.unpaged())
-                .forEach(flashcardRepository::delete);
         noteRepository.findBySubjectId(id, org.springframework.data.domain.Pageable.unpaged())
                 .forEach(noteRepository::delete);
         subjectRepository.delete(subject);
@@ -113,13 +107,11 @@ public class SubjectService {
 
     private SubjectDtos.SubjectResponse enrich(Subject subject) {
         long notes = noteRepository.countBySubjectId(subject.getId());
-        long cards = flashcardRepository.countBySubjectId(subject.getId());
         Instant noteActivity = noteRepository.findLatestUpdatedAtBySubjectId(subject.getId());
-        Instant cardActivity = flashcardRepository.findLatestActivityBySubjectId(subject.getId());
-        Instant last = Stream.of(noteActivity, cardActivity, subject.getUpdatedAt())
+        Instant last = Stream.of(noteActivity, subject.getUpdatedAt())
                 .filter(t -> t != null)
                 .max(Instant::compareTo)
                 .orElse(subject.getUpdatedAt());
-        return mapper.toSubjectResponse(subject, notes, cards, last);
+        return mapper.toSubjectResponse(subject, notes, last);
     }
 }

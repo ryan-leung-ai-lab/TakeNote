@@ -14,8 +14,7 @@ onMounted(() => {
 
 const totals = computed(() => {
   const notes = subjects.items.reduce((a, s) => a + s.noteCount, 0)
-  const cards = subjects.items.reduce((a, s) => a + s.flashcardCount, 0)
-  return { notes, cards, subjects: subjects.items.length }
+  return { notes, subjects: subjects.items.length }
 })
 
 function formatActivity(iso?: string) {
@@ -40,13 +39,8 @@ function formatActivity(iso?: string) {
             <strong>{{ totals.notes }}</strong>
             <span>topics</span>
           </div>
-          <div>
-            <strong>{{ totals.cards }}</strong>
-            <span>cards</span>
-          </div>
         </div>
         <div class="btn-row">
-          <RouterLink class="btn" to="/review">Start review</RouterLink>
           <RouterLink class="btn" to="/notes/new">New topic</RouterLink>
         </div>
       </div>
@@ -75,7 +69,6 @@ function formatActivity(iso?: string) {
         </div>
         <div class="tile-meta">
           <span>{{ s.noteCount }} topics</span>
-          <span>{{ s.flashcardCount }} cards</span>
           <span>Active {{ formatActivity(s.lastActivityAt) }}</span>
         </div>
       </RouterLink>

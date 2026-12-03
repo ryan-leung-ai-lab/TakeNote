@@ -15,7 +15,7 @@
     <artifactId>takenote-backend</artifactId>
     <version>1.0.0</version>
     <name>TakeNote</name>
-    <description>Notion + Anki hybrid study notes application</description>
+    <description>TakeNote study notes application</description>
 
     <properties>
         <java.version>17</java.version>

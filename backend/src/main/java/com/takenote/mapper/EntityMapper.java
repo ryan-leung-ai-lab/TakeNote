@@ -23,7 +23,7 @@ public class EntityMapper {
         this.objectMapper = objectMapper;
     }
 
-    public SubjectDtos.SubjectResponse toSubjectResponse(Subject subject, long noteCount, long flashcardCount,
+    public SubjectDtos.SubjectResponse toSubjectResponse(Subject subject, long noteCount,
                                                          Instant lastActivityAt) {
         return new SubjectDtos.SubjectResponse(
                 subject.getId(),
@@ -34,7 +34,6 @@ public class EntityMapper {
                 subject.getCreatedAt(),
                 subject.getUpdatedAt(),
                 noteCount,
-                flashcardCount,
                 lastActivityAt
         );
     }
@@ -78,20 +77,6 @@ public class EntityMapper {
                 note.isPinned(),
                 note.getSortOrder(),
                 note.getUpdatedAt()
-        );
-    }
-
-    public FlashcardDtos.FlashcardResponse toFlashcardResponse(Flashcard flashcard) {
-        return new FlashcardDtos.FlashcardResponse(
-                flashcard.getId(),
-                flashcard.getSubject().getId(),
-                flashcard.getNote() != null ? flashcard.getNote().getId() : null,
-                flashcard.getFront(),
-                flashcard.getBack(),
-                flashcard.getDifficulty(),
-                flashcard.getLastReviewedAt(),
-                flashcard.getNextReviewAt(),
-                flashcard.getCreatedAt()
         );
     }
 

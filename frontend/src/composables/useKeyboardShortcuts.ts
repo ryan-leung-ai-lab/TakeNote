@@ -25,7 +25,6 @@ export const SHORTCUT_ROWS: { keys: string; action: string; scope?: string }[] =
   { keys: '/', action: 'Global search' },
   { keys: 'd', action: 'Dashboard' },
   { keys: 'e', action: 'Notes list' },
-  { keys: 'r', action: 'Review' },
   { keys: '?', action: 'Show shortcuts help' },
   { keys: 'Ctrl/⌘ + /', action: 'Show shortcuts help' },
   { keys: 'Esc', action: 'Close shortcuts help' },

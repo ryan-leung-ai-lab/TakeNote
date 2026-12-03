@@ -17,8 +17,6 @@ const links = [
   { to: '/', label: 'Dashboard', icon: '⌂' },
   { to: '/subjects', label: 'Subjects', icon: '◈' },
   { to: '/notes', label: 'Topics', icon: '✎' },
-  { to: '/flashcards', label: 'Flashcards', icon: '▦' },
-  { to: '/review', label: 'Review', icon: '↻' },
   { to: '/quizzes', label: 'Quizzes', icon: '▣' },
   { to: '/search', label: 'Search', icon: '⌕' },
   { to: '/export', label: 'Batch Export', icon: '⇩' },
@@ -78,12 +76,6 @@ useKeydown((e) => {
     e.preventDefault()
     navOpen.value = false
     router.push('/notes')
-    return
-  }
-  if (key === 'r') {
-    e.preventDefault()
-    navOpen.value = false
-    router.push('/review')
   }
 })
 </script>

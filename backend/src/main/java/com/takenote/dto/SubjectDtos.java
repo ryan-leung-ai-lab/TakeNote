@@ -26,7 +26,6 @@ public final class SubjectDtos {
             Instant createdAt,
             Instant updatedAt,
             long noteCount,
-            long flashcardCount,
             Instant lastActivityAt
     ) {}
 

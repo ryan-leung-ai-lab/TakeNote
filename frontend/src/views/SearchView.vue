@@ -36,7 +36,7 @@ async function runSearch() {
     <header class="page-header">
       <div>
         <h1>Search</h1>
-        <p>Find notes and flashcards across every subject.</p>
+        <p>Find topics across every subject.</p>
       </div>
     </header>
 
@@ -49,14 +49,14 @@ async function runSearch() {
 
     <template v-else-if="searched && result">
       <EmptyState
-        v-if="!result.notes.length && !result.flashcards.length"
+        v-if="!result.notes.length"
         title="No matches"
         hint="Try another keyword."
       />
 
       <div v-else class="results">
         <section v-if="result.notes.length">
-          <h2>Notes</h2>
+          <h2>Topics</h2>
           <div class="list">
             <RouterLink
               v-for="n in result.notes"
@@ -69,16 +69,6 @@ async function runSearch() {
                 <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
               </div>
             </RouterLink>
-          </div>
-        </section>
-
-        <section v-if="result.flashcards.length">
-          <h2>Flashcards</h2>
-          <div class="list">
-            <article v-for="c in result.flashcards" :key="c.id" class="panel hit">
-              <h3>{{ c.front }}</h3>
-              <p class="muted">{{ c.back }}</p>
-            </article>
           </div>
         </section>
       </div>

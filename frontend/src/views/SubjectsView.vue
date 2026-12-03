@@ -317,7 +317,7 @@ async function beginCreateTheme() {
               <SubjectIcon class="subject-mark" :name="s.icon" :color="s.color" :size="22" />
               <div>
                 <h3>{{ s.name }}</h3>
-                <p class="muted small">{{ s.noteCount }} topics · {{ s.flashcardCount }} cards</p>
+                <p class="muted small">{{ s.noteCount }} topics</p>
                 <ul v-if="themes.forSubject(s.id).length" class="theme-list">
                   <li
                     v-for="t in themes.forSubject(s.id)"

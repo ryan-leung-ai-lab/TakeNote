@@ -8,7 +8,6 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -23,18 +22,15 @@ public class SampleDataLoader implements CommandLineRunner {
     private final SubjectRepository subjectRepository;
     private final ThemeRepository themeRepository;
     private final NoteRepository noteRepository;
-    private final FlashcardRepository flashcardRepository;
     private final QuizRepository quizRepository;
 
     public SampleDataLoader(SubjectRepository subjectRepository,
                             ThemeRepository themeRepository,
                             NoteRepository noteRepository,
-                            FlashcardRepository flashcardRepository,
                             QuizRepository quizRepository) {
         this.subjectRepository = subjectRepository;
         this.themeRepository = themeRepository;
         this.noteRepository = noteRepository;
-        this.flashcardRepository = flashcardRepository;
         this.quizRepository = quizRepository;
     }
 
@@ -52,11 +48,10 @@ public class SampleDataLoader implements CommandLineRunner {
         ensureNotesHaveThemes();
         ensureSortOrders();
 
-        log.info("Subjects={}, themes={}, topics={}, flashcards={}, quizzes={}",
+        log.info("Subjects={}, themes={}, topics={}, quizzes={}",
                 subjectRepository.count(),
                 themeRepository.count(),
                 noteRepository.count(),
-                flashcardRepository.count(),
                 quizRepository.count());
     }
 
@@ -93,7 +88,7 @@ public class SampleDataLoader implements CommandLineRunner {
         seedHistory(history);
         seedJapanese(language);
         seedPhysics(physics);
-        seedFlashcardsAndQuiz(cs, history, language);
+        seedQuiz(cs);
     }
 
     private void ensureCatalog() {
@@ -353,48 +348,7 @@ public class SampleDataLoader implements CommandLineRunner {
                 .build());
     }
 
-    private void seedFlashcardsAndQuiz(Subject cs, Subject history, Subject language) {
-        Instant now = Instant.now();
-
-        Note bigO = noteRepository.findBySubjectId(cs.getId(), org.springframework.data.domain.Pageable.unpaged())
-                .getContent().stream()
-                .filter(n -> "Big-O Cheat Sheet".equals(n.getTitle()))
-                .findFirst()
-                .orElse(null);
-
-        flashcardRepository.save(Flashcard.builder()
-                .subject(cs)
-                .note(bigO)
-                .front("What is the average time complexity of binary search?")
-                .back("O(log n)")
-                .difficulty(2)
-                .nextReviewAt(now)
-                .build());
-
-        flashcardRepository.save(Flashcard.builder()
-                .subject(cs)
-                .front("Name a stable O(n log n) sorting algorithm.")
-                .back("Merge sort")
-                .difficulty(3)
-                .nextReviewAt(now)
-                .build());
-
-        flashcardRepository.save(Flashcard.builder()
-                .subject(history)
-                .front("What was the Silk Road primarily used for?")
-                .back("Long-distance trade of goods and cultural exchange between East Asia and the Mediterranean.")
-                .difficulty(2)
-                .nextReviewAt(now)
-                .build());
-
-        flashcardRepository.save(Flashcard.builder()
-                .subject(language)
-                .front("How do you say \"please look\" using て-form?")
-                .back("見てください")
-                .difficulty(3)
-                .nextReviewAt(now)
-                .build());
-
+    private void seedQuiz(Subject cs) {
         Quiz quiz = Quiz.builder()
                 .subject(cs)
                 .title("Algorithms Warm-up")

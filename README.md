@@ -1,6 +1,6 @@
 # TakeNote
 
-Notion + Anki hybrid study notes app: subjects, markdown notes, spaced flashcards, and quizzes.
+Study notes app: subjects, themes, markdown topics, and quizzes.
 
 Monorepo layout:
 
@@ -49,7 +49,7 @@ Replace `<PID>` with the last column from `netstat`. If `taskkill` fails:
 - API: http://localhost:8080/api/... (or `8081` if you overrode the port)
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - SQLite file: `backend/data/takenote.db` (the `data/` folder is created automatically on startup)
-- Sample data loads on first empty start (3 subjects, notes, flashcards, 1 quiz)
+- Sample data loads on first empty start (subjects, themes, topics, 1 quiz)
 
 ### 2. Frontend
 
@@ -87,34 +87,30 @@ Edit username/password/URL in the profile YAML before switching away from SQLite
 | Method | Path | Description |
 |--------|------|-------------|
 | GET/POST | `/api/subjects` | List (paginated) / create |
-| GET | `/api/subjects/dashboard` | Subjects + note/card counts + last activity |
+| GET | `/api/subjects/dashboard` | Subjects + topic counts + last activity |
 | GET/PUT/DELETE | `/api/subjects/{id}` | Read / update / delete |
 | GET/POST | `/api/notes` | List (optional `subjectId`, `favorite`) / create |
 | GET/PUT/DELETE | `/api/notes/{id}` | Read / update / delete |
 | PATCH | `/api/notes/{id}/favorite` | Toggle favorite |
 | POST | `/api/attachments` | Upload note image (`multipart/form-data` field `file`) |
 | GET | `/api/attachments/{filename}` | Serve stored attachment |
-| GET/POST | `/api/flashcards` | List / create |
-| GET | `/api/flashcards/review` | Due cards (`subjectId` optional) |
-| POST | `/api/flashcards/{id}/review` | Body `{ "known": true\|false }` |
 | GET/POST | `/api/quizzes` | List / create |
 | GET | `/api/quizzes/{id}` | Quiz with questions |
 | POST | `/api/quizzes/{id}/attempt` | Grade answers |
-| GET | `/api/search?q=` | Search notes + flashcards |
+| GET | `/api/search?q=` | Search topics |
 
 Pagination: Spring Data params `page`, `size`, `sort` on list endpoints.
 
 ## Frontend pages
 
-- **Dashboard** — subjects with counts & last activity
-- **Subjects** — CRUD + color picker
-- **Notes** — list, favorites, tags; split-pane live Markdown preview with KaTeX (`$…$` / `$$…$$`); paste/upload images (stored under `backend/data/uploads`); export Markdown or PDF
-- **Flashcards** — create/list
-- **Review** — front → reveal → know / don’t know
+- **Dashboard** — subjects with topic counts & last activity
+- **Subjects** — CRUD + color/icon picker, themes
+- **Topics** — list, favorites, tags; split-pane live Markdown preview with KaTeX (`$…$` / `$$…$$`); paste/upload images (stored under `backend/data/uploads`); export Markdown or PDF
 - **Quizzes** — take quiz + score
-- **Search** — global note/card search
+- **Search** — global topic search
+- **Batch Export** — export selected topics
 - **Dark / light** toggle in the sidebar
-- **Keyboard shortcuts** — press `?` or `Ctrl/⌘+/` for the help panel; `n` new note, `/` search, `d` dashboard, `e` notes, `r` review (ignored while typing). In the note editor: `Ctrl/⌘+S` save, `Ctrl/⌘+Shift+P` toggle preview.
+- **Keyboard shortcuts** — press `?` or `Ctrl/⌘+/` for the help panel; `n` new note, `/` search, `d` dashboard, `e` notes (ignored while typing). In the note editor: `Ctrl/⌘+S` save, `Ctrl/⌘+Shift+P` toggle preview.
 
 ## Build / verify
 

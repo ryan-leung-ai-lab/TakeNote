@@ -3,7 +3,6 @@ package com.takenote.service;
 import com.takenote.dto.SearchDtos;
 import com.takenote.exception.BadRequestException;
 import com.takenote.mapper.EntityMapper;
-import com.takenote.repository.FlashcardRepository;
 import com.takenote.repository.NoteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,14 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class SearchService {
 
     private final NoteRepository noteRepository;
-    private final FlashcardRepository flashcardRepository;
     private final EntityMapper mapper;
 
-    public SearchService(NoteRepository noteRepository,
-                         FlashcardRepository flashcardRepository,
-                         EntityMapper mapper) {
+    public SearchService(NoteRepository noteRepository, EntityMapper mapper) {
         this.noteRepository = noteRepository;
-        this.flashcardRepository = flashcardRepository;
         this.mapper = mapper;
     }
 
@@ -30,7 +25,6 @@ public class SearchService {
         }
         String q = query.trim();
         var notes = noteRepository.search(q).stream().map(mapper::toNoteSummary).toList();
-        var cards = flashcardRepository.search(q).stream().map(mapper::toFlashcardResponse).toList();
-        return new SearchDtos.SearchResult(notes, cards);
+        return new SearchDtos.SearchResult(notes);
     }
 }
