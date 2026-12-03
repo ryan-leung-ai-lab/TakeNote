@@ -420,9 +420,6 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
             {{ subject.topicCount }} topic{{ subject.topicCount === 1 ? '' : 's' }}
           </span>
         </header>
-        <p v-else class="subject-page-count muted">
-          {{ subject.topicCount }} topic{{ subject.topicCount === 1 ? '' : 's' }}
-        </p>
 
         <div v-for="theme in subject.themes" :key="theme.themeId" class="theme-block">
           <header class="theme-heading">
@@ -644,13 +641,6 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   height: 0.85rem;
   border-radius: 999px;
   flex-shrink: 0;
-}
-
-.subject-page-count {
-  margin: 0 0 0.65rem;
-  padding: 0 0.15rem;
-  font-size: 0.85rem;
-  font-weight: 650;
 }
 
 .groups {
