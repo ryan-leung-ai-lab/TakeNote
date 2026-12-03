@@ -368,11 +368,12 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
             <span>{{ subjectName }}</span>
           </p>
           <h1 class="subject-page-title">
-            <span
+            <SubjectIcon
               v-if="activeSubject"
-              class="subject-dot large"
-              :style="{ background: activeSubject.color }"
-              aria-hidden="true"
+              class="subject-mark"
+              :name="activeSubject.icon"
+              :color="activeSubject.color"
+              :size="28"
             />
             {{ subjectName }}
           </h1>
@@ -664,10 +665,7 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   gap: 0.55rem;
 }
 
-.subject-dot.large {
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 999px;
+.subject-page-title .subject-mark {
   flex-shrink: 0;
 }
 
