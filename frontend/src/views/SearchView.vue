@@ -33,16 +33,20 @@ async function runSearch() {
 
 <template>
   <section>
-    <header class="page-header">
+    <header class="page-header search-header">
       <div>
         <h1>Search</h1>
       </div>
+      <form class="header-search" @submit.prevent="runSearch">
+        <input
+          v-model="query"
+          type="search"
+          aria-label="Search topics"
+          placeholder="e.g. binary search, Silk Road, て-form"
+        />
+        <button class="btn" type="submit">Search</button>
+      </form>
     </header>
-
-    <form class="panel search-bar" @submit.prevent="runSearch">
-      <input v-model="query" type="search" placeholder="e.g. binary search, Silk Road, て-form" />
-      <button class="btn" type="submit">Search</button>
-    </form>
 
     <LoadingBlock v-if="loading" />
 
@@ -76,26 +80,33 @@ async function runSearch() {
 </template>
 
 <style scoped>
-.search-bar {
-  display: flex;
-  gap: 0.8rem;
-  margin-bottom: 1.35rem;
-  padding: 1rem;
-  background:
-    linear-gradient(120deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
-    var(--bg-surface);
+.search-header {
+  align-items: center;
+  gap: 1rem 1.25rem;
 }
 
-.search-bar input {
+.header-search {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
   flex: 1;
+  min-width: min(18rem, 100%);
+  max-width: 36rem;
+  margin-left: auto;
+}
+
+.header-search input {
+  flex: 1;
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.75rem 0.95rem;
+  padding: 0.5rem 0.75rem;
+  min-height: 2.45rem;
   background: var(--bg-elevated);
   outline: none;
 }
 
-.search-bar input:focus {
+.header-search input:focus {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -134,9 +145,22 @@ async function runSearch() {
   margin-top: 0.45rem;
 }
 
-@media (max-width: 600px) {
-  .search-bar {
+@media (max-width: 700px) {
+  .search-header {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-search {
+    max-width: none;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-search {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 </style>
