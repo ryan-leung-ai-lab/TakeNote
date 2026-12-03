@@ -363,7 +363,6 @@ async function downloadPdf() {
           <input v-model="form.isFavorite" type="checkbox" />
           Favorite
         </label>
-        <p class="hint muted">Paste an image into the editor to upload and insert it. Use `$...$` or `$$...$$` for LaTeX.</p>
       </div>
 
       <div class="split" :class="{ 'preview-off': !previewVisible }">
@@ -430,13 +429,8 @@ async function downloadPdf() {
 }
 
 .meta .field-wide,
-.meta .check,
-.meta .hint {
+.meta .check {
   grid-column: 1 / -1;
-}
-
-.hint {
-  font-size: 0.85rem;
 }
 
 .hidden-input {
