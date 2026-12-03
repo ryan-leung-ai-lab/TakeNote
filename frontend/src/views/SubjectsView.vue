@@ -68,6 +68,8 @@ const colors = [
   '#312E81', '#4338CA', '#6366F1', '#818CF8',
 ]
 
+const editingThemeId = ref<number | null>(null)
+
 const themeForm = reactive({
   subjectId: undefined as number | undefined,
   name: '',
@@ -79,17 +81,30 @@ onMounted(async () => {
   themeForm.subjectId = subjects.items[0]?.id
 })
 
+function resetThemeForm(keepSubject = true) {
+  editingThemeId.value = null
+  themeForm.name = ''
+  if (!keepSubject) {
+    themeForm.subjectId = subjects.items[0]?.id
+  }
+}
+
 async function submitTheme() {
   if (!themeForm.subjectId || !themeForm.name.trim()) {
     toast.error('Subject and theme name are required')
     return
   }
   try {
-    await themes.create({
+    const body = {
       subjectId: themeForm.subjectId,
       name: themeForm.name.trim(),
-    })
-    themeForm.name = ''
+    }
+    if (editingThemeId.value) {
+      await themes.update(editingThemeId.value, body)
+    } else {
+      await themes.create(body)
+    }
+    resetThemeForm(true)
   } catch (e) {
     toast.error(getErrorMessage(e))
   }
@@ -99,6 +114,7 @@ async function removeTheme(id: number) {
   if (!confirm('Delete this theme? It must have no topics.')) return
   try {
     await themes.remove(id)
+    if (editingThemeId.value === id) resetThemeForm(true)
   } catch (e) {
     toast.error(getErrorMessage(e))
   }
@@ -110,6 +126,15 @@ function resetForm() {
   form.description = undefined
   form.color = '#0284C7'
   form.icon = 'book'
+  resetThemeForm(true)
+}
+
+function startThemeEdit(themeId: number) {
+  const t = themes.items.find((x) => x.id === themeId)
+  if (!t) return
+  editingThemeId.value = themeId
+  themeForm.subjectId = t.subjectId
+  themeForm.name = t.name
 }
 
 function startEdit(id: number) {
@@ -121,11 +146,25 @@ function startEdit(id: number) {
   form.color = s.color
   form.icon = s.icon || 'book'
   themeForm.subjectId = id
+  const firstTheme = themes.forSubject(id)[0]
+  if (firstTheme) {
+    startThemeEdit(firstTheme.id)
+  } else {
+    resetThemeForm(true)
+    themeForm.subjectId = id
+  }
 }
 
 function onItemActivate(id: number, event: MouseEvent | KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (target?.closest('button, a, input, select, textarea')) return
+  const themeBtn = target?.closest('[data-theme-id]') as HTMLElement | null
+  if (themeBtn?.dataset.themeId) {
+    const themeId = Number(themeBtn.dataset.themeId)
+    startEdit(id)
+    startThemeEdit(themeId)
+    return
+  }
   startEdit(id)
 }
 
@@ -209,11 +248,13 @@ async function remove(id: number) {
       </form>
 
       <form class="panel" @submit.prevent="submitTheme">
-        <h2>{{ editingId ? 'Theme for this subject' : 'New theme' }}</h2>
-        <p class="muted theme-hint">Themes sit under a subject (e.g. Physics → Force). Click a subject card to edit it.</p>
+        <h2>{{ editingThemeId ? 'Update theme' : 'New theme' }}</h2>
+        <p class="muted theme-hint">
+          Themes sit under a subject (e.g. Physics → Force). Click a subject card to edit it and its theme.
+        </p>
         <div class="field">
           <label for="theme-subject">Subject</label>
-          <select id="theme-subject" v-model="themeForm.subjectId" required>
+          <select id="theme-subject" v-model="themeForm.subjectId" required :disabled="!!editingThemeId">
             <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
         </div>
@@ -222,7 +263,15 @@ async function remove(id: number) {
           <input id="theme-name" v-model="themeForm.name" maxlength="120" required />
         </div>
         <div class="btn-row">
-          <button class="btn" type="submit">Create theme</button>
+          <button class="btn" type="submit">{{ editingThemeId ? 'Update' : 'Create' }}</button>
+          <button
+            v-if="editingThemeId"
+            class="btn btn-ghost"
+            type="button"
+            @click="resetThemeForm(true)"
+          >
+            Cancel
+          </button>
         </div>
       </form>
       </div>
@@ -253,7 +302,14 @@ async function remove(id: number) {
                 <h3>{{ s.name }}</h3>
                 <p class="muted small">{{ s.noteCount }} topics · {{ s.flashcardCount }} cards</p>
                 <ul v-if="themes.forSubject(s.id).length" class="theme-list">
-                  <li v-for="t in themes.forSubject(s.id)" :key="t.id">
+                  <li
+                    v-for="t in themes.forSubject(s.id)"
+                    :key="t.id"
+                    class="theme-row"
+                    :class="{ active: editingThemeId === t.id }"
+                    :data-theme-id="t.id"
+                    :aria-label="`Edit theme ${t.name}`"
+                  >
                     <span>{{ t.name }}</span>
                     <span class="muted">{{ t.topicCount }}</span>
                     <button
@@ -326,6 +382,12 @@ async function remove(id: number) {
   gap: 0.45rem;
   font-size: 0.86rem;
   font-weight: 650;
+  border-radius: 8px;
+  padding: 0.15rem 0.25rem;
+}
+
+.theme-row.active {
+  background: color-mix(in srgb, var(--accent-soft) 70%, transparent);
 }
 
 .theme-list .icon-btn {
