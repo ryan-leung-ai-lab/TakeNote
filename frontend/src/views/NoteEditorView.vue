@@ -34,6 +34,21 @@ function goBack() {
     router.push({ name: 'search', query: q })
     return
   }
+  if (route.query.from === 'notes') {
+    const subjectId =
+      typeof route.query.subjectId === 'string' && route.query.subjectId
+        ? route.query.subjectId
+        : ''
+    const favorite = route.query.favorite === '1' || route.query.favorite === 'true'
+    const q: Record<string, string> = {}
+    if (favorite) q.favorite = '1'
+    if (subjectId) {
+      router.push({ name: 'notes-subject', params: { subjectId }, query: q })
+      return
+    }
+    router.push({ name: 'notes', query: q })
+    return
+  }
   router.push('/notes')
 }
 const editorEl = ref<HTMLTextAreaElement | null>(null)

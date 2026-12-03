@@ -48,9 +48,14 @@ const subjectName = computed(() => {
   )
 })
 
-const newNoteTo = computed(() =>
-  subjectId.value ? { path: '/notes/new', query: { subjectId: String(subjectId.value) } } : '/notes/new',
-)
+function noteReturnQuery() {
+  const query: Record<string, string> = { from: 'notes' }
+  if (subjectId.value) query.subjectId = String(subjectId.value)
+  if (favoritesOnly.value) query.favorite = '1'
+  return query
+}
+
+const newNoteTo = computed(() => ({ path: '/notes/new', query: noteReturnQuery() }))
 
 interface ThemeGroup {
   themeId: number
@@ -273,7 +278,7 @@ async function remove(id: number) {
 }
 
 function openNote(id: number) {
-  router.push(`/notes/${id}`)
+  router.push({ path: `/notes/${id}`, query: noteReturnQuery() })
 }
 
 async function onFavoriteClick(e: Event, id: number) {
