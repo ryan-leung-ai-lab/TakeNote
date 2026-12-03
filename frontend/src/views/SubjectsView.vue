@@ -246,7 +246,7 @@ async function beginCreateTheme() {
       </div>
       <div class="btn-row">
         <button class="btn" type="button" @click="beginCreateSubject">Create subject</button>
-        <button class="btn btn-soft" type="button" @click="beginCreateTheme">Create theme</button>
+        <button class="btn" type="button" @click="beginCreateTheme">Create theme</button>
       </div>
     </header>
 
