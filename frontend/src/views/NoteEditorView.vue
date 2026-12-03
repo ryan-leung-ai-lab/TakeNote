@@ -741,7 +741,15 @@ async function save() {
     }
     if (isNew.value) {
       const created = await notes.create(body)
-      router.replace(`/notes/${created.id}`)
+      const keep: Record<string, string> = {}
+      if (typeof route.query.from === 'string' && route.query.from) keep.from = route.query.from
+      if (typeof route.query.subjectId === 'string' && route.query.subjectId) {
+        keep.subjectId = route.query.subjectId
+      }
+      if (route.query.favorite === '1' || route.query.favorite === 'true') keep.favorite = '1'
+      if (typeof route.query.q === 'string' && route.query.q) keep.q = route.query.q
+      if (typeof route.query.page === 'string' && route.query.page) keep.page = route.query.page
+      router.replace({ path: `/notes/${created.id}`, query: keep })
     } else {
       await notes.update(Number(props.id), body)
     }
