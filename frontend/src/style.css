@@ -181,6 +181,15 @@ p {
   font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.brand-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--sidebar-text) 72%, transparent);
+  line-height: 1.2;
 }
 
 .nav-links {
