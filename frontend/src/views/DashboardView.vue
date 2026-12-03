@@ -36,10 +36,6 @@ function formatActivity(iso?: string) {
     </header>
 
     <div class="hero-band panel">
-      <div class="hero-copy">
-        <p class="brand-line">TakeNote</p>
-        <h2>Capture ideas. Train recall.</h2>
-      </div>
       <div class="stat-inline" aria-label="Workspace totals">
         <div>
           <strong>{{ totals.subjects }}</strong>
@@ -90,11 +86,11 @@ function formatActivity(iso?: string) {
 <style scoped>
 .hero-band {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 1.75rem;
-  align-items: flex-end;
+  align-items: stretch;
   margin-bottom: 1.45rem;
-  padding: 1.6rem 1.55rem;
+  padding: 1.35rem 1.55rem;
   background:
     linear-gradient(125deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%),
     linear-gradient(340deg, color-mix(in srgb, var(--warm) 8%, transparent), transparent 42%),
@@ -102,31 +98,18 @@ function formatActivity(iso?: string) {
   animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.brand-line {
-  font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--accent);
-  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
-  margin-bottom: 0.45rem;
-}
-
-.hero-band h2 {
-  font-size: clamp(1.55rem, 3vw, 2.05rem);
-  margin-bottom: 0;
-  max-width: 18ch;
-}
-
 .stat-inline {
   display: flex;
   gap: 1.4rem;
   flex-shrink: 0;
+  width: 100%;
+  justify-content: space-between;
 }
 
 .stat-inline div {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   min-width: 4.5rem;
 }
 
