@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage, searchApi } from '@/api/client'
@@ -8,11 +8,14 @@ import type { NoteSummary, SearchResult } from '@/types'
 import { useToastStore } from '@/stores/toast'
 
 const toast = useToastStore()
+const route = useRoute()
+const router = useRouter()
 const query = ref('')
 const loading = ref(false)
 const searched = ref(false)
 const result = ref<SearchResult | null>(null)
 const page = ref(1)
+const syncingRoute = ref(false)
 
 const PAGE_SIZE = 10
 
@@ -26,6 +29,7 @@ function pageNumbers(count: number) {
 
 function setPage(next: number, count: number) {
   page.value = Math.min(Math.max(1, next), totalPages(count))
+  syncSearchRoute()
 }
 
 const notes = computed<NoteSummary[]>(() => result.value?.notes ?? [])
@@ -37,19 +41,50 @@ const pagedNotes = computed(() => {
   return list.slice(start, start + PAGE_SIZE)
 })
 
-watch(result, () => {
-  page.value = 1
-})
+function noteLink(id: number) {
+  const q: Record<string, string> = { from: 'search' }
+  const term = query.value.trim()
+  if (term) q.q = term
+  if (page.value > 1) q.page = String(page.value)
+  return { path: `/notes/${id}`, query: q }
+}
 
-async function runSearch() {
+function syncSearchRoute() {
+  const term = query.value.trim()
+  const nextQuery: Record<string, string> = {}
+  if (term) nextQuery.q = term
+  if (page.value > 1) nextQuery.page = String(page.value)
+
+  const current: Record<string, string> = {}
+  if (typeof route.query.q === 'string' && route.query.q) current.q = route.query.q
+  if (typeof route.query.page === 'string' && route.query.page !== '1') {
+    current.page = route.query.page
+  }
+
+  const same =
+    Object.keys(nextQuery).length === Object.keys(current).length &&
+    Object.keys(nextQuery).every((key) => nextQuery[key] === current[key])
+  if (same) return
+
+  syncingRoute.value = true
+  router.replace({ name: 'search', query: nextQuery }).finally(() => {
+    syncingRoute.value = false
+  })
+}
+
+async function runSearch(options?: { keepPage?: boolean }) {
   if (!query.value.trim()) {
     toast.error('Enter a search query')
     return
   }
   loading.value = true
   searched.value = true
+  if (!options?.keepPage) page.value = 1
   try {
     result.value = await searchApi.search(query.value.trim())
+    const maxPage = totalPages(result.value.notes.length)
+    if (page.value > maxPage) page.value = maxPage
+    syncSearchRoute()
   } catch (e) {
     toast.error(getErrorMessage(e))
     result.value = null
@@ -57,6 +92,31 @@ async function runSearch() {
     loading.value = false
   }
 }
+
+async function hydrateFromRoute() {
+  const q = typeof route.query.q === 'string' ? route.query.q : ''
+  const pageRaw = typeof route.query.page === 'string' ? Number(route.query.page) : 1
+  query.value = q
+  page.value = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1
+  if (!q.trim()) {
+    searched.value = false
+    result.value = null
+    return
+  }
+  await runSearch({ keepPage: true })
+}
+
+onMounted(() => {
+  hydrateFromRoute()
+})
+
+watch(
+  () => [route.query.q, route.query.page] as const,
+  () => {
+    if (syncingRoute.value) return
+    hydrateFromRoute()
+  },
+)
 </script>
 
 <template>
@@ -65,7 +125,7 @@ async function runSearch() {
       <div>
         <h1>Search</h1>
       </div>
-      <form class="header-search" @submit.prevent="runSearch">
+      <form class="header-search" @submit.prevent="runSearch()">
         <input
           v-model="query"
           type="search"
@@ -91,7 +151,7 @@ async function runSearch() {
             v-for="n in pagedNotes"
             :key="n.id"
             class="panel hit"
-            :to="`/notes/${n.id}`"
+            :to="noteLink(n.id)"
           >
             <h3>{{ n.title }}</h3>
             <div class="tags">

@@ -23,6 +23,19 @@ const saving = ref(false)
 const exporting = ref(false)
 const uploading = ref(false)
 const loaded = ref(false)
+
+function goBack() {
+  if (route.query.from === 'search') {
+    const q: Record<string, string> = {}
+    if (typeof route.query.q === 'string' && route.query.q) q.q = route.query.q
+    if (typeof route.query.page === 'string' && route.query.page && route.query.page !== '1') {
+      q.page = route.query.page
+    }
+    router.push({ name: 'search', query: q })
+    return
+  }
+  router.push('/notes')
+}
 const editorEl = ref<HTMLTextAreaElement | null>(null)
 const previewEl = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -323,7 +336,7 @@ async function downloadPdf() {
         <button class="btn" type="button" :disabled="saving" @click="save">
           {{ saving ? 'Saving…' : 'Save' }}
         </button>
-        <button class="btn btn-ghost" type="button" @click="router.push('/notes')">Back</button>
+        <button class="btn btn-ghost" type="button" @click="goBack">Back</button>
       </div>
     </header>
 
