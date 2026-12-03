@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { getErrorMessage, searchApi } from '@/api/client'
-import type { SearchResult } from '@/types'
+import type { NoteSummary, SearchResult } from '@/types'
 import { useToastStore } from '@/stores/toast'
 
 const toast = useToastStore()
@@ -12,6 +12,34 @@ const query = ref('')
 const loading = ref(false)
 const searched = ref(false)
 const result = ref<SearchResult | null>(null)
+const page = ref(1)
+
+const PAGE_SIZE = 10
+
+function totalPages(count: number) {
+  return Math.max(1, Math.ceil(count / PAGE_SIZE))
+}
+
+function pageNumbers(count: number) {
+  return Array.from({ length: totalPages(count) }, (_, i) => i + 1)
+}
+
+function setPage(next: number, count: number) {
+  page.value = Math.min(Math.max(1, next), totalPages(count))
+}
+
+const notes = computed<NoteSummary[]>(() => result.value?.notes ?? [])
+
+const pagedNotes = computed(() => {
+  const list = notes.value
+  const current = Math.min(page.value, totalPages(list.length))
+  const start = (current - 1) * PAGE_SIZE
+  return list.slice(start, start + PAGE_SIZE)
+})
+
+watch(result, () => {
+  page.value = 1
+})
 
 async function runSearch() {
   if (!query.value.trim()) {
@@ -58,9 +86,9 @@ async function runSearch() {
       />
 
       <div v-else class="results">
-        <div v-if="result.notes.length" class="list">
+        <div class="list">
           <RouterLink
-            v-for="n in result.notes"
+            v-for="n in pagedNotes"
             :key="n.id"
             class="panel hit"
             :to="`/notes/${n.id}`"
@@ -71,6 +99,25 @@ async function runSearch() {
             </div>
           </RouterLink>
         </div>
+
+        <nav
+          v-if="notes.length > PAGE_SIZE"
+          class="group-pager"
+          aria-label="Search result pages"
+        >
+          <button
+            v-for="p in pageNumbers(notes.length)"
+            :key="p"
+            type="button"
+            class="page-btn"
+            :class="{ active: page === p }"
+            :aria-label="`Page ${p}`"
+            :aria-current="page === p ? 'page' : undefined"
+            @click="setPage(p, notes.length)"
+          >
+            {{ p }}
+          </button>
+        </nav>
       </div>
     </template>
   </section>
@@ -111,7 +158,7 @@ async function runSearch() {
 .results {
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
+  gap: 1rem;
 }
 
 .list {
@@ -135,6 +182,50 @@ async function runSearch() {
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.45rem;
+}
+
+.group-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0 0.15rem;
+}
+
+.page-btn {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 100ms ease,
+    border-color 100ms ease,
+    color 100ms ease;
+}
+
+.page-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  color: var(--accent);
+}
+
+.page-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.page-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 @media (max-width: 700px) {
