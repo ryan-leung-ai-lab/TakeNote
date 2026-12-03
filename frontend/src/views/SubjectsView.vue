@@ -230,8 +230,7 @@ async function remove(id: number) {
     </header>
 
     <div class="layout">
-      <div class="side-forms">
-      <form class="panel" @submit.prevent="submit">
+      <form class="panel subject-form" @submit.prevent="submit">
         <h2>{{ editingId ? 'Edit subject' : 'New subject' }}</h2>
         <div class="field">
           <label for="name">Subject name</label>
@@ -267,7 +266,7 @@ async function remove(id: number) {
         </div>
       </form>
 
-      <form class="panel" @submit.prevent="submitTheme">
+      <form class="panel theme-form" @submit.prevent="submitTheme">
         <h2>{{ editingThemeId ? 'Edit theme' : 'New theme' }}</h2>
         <div class="field">
           <label for="theme-subject">Subject name</label>
@@ -291,9 +290,8 @@ async function remove(id: number) {
           </button>
         </div>
       </form>
-      </div>
 
-      <div>
+      <div class="subjects-pane">
         <LoadingBlock v-if="subjects.loading" />
         <EmptyState
           v-else-if="!subjects.items.length"
@@ -373,15 +371,15 @@ async function remove(id: number) {
 <style scoped>
 .layout {
   display: grid;
-  grid-template-columns: minmax(270px, 360px) 1fr;
+  grid-template-columns: minmax(240px, 320px) minmax(240px, 320px) minmax(0, 1fr);
   gap: 1.15rem;
   align-items: start;
 }
 
-.side-forms {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.subject-form,
+.theme-form,
+.subjects-pane {
+  min-width: 0;
 }
 
 .layout .panel h2 {
@@ -519,9 +517,23 @@ async function remove(id: number) {
   grid-column: span 1;
 }
 
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr);
+  }
+
+  .subjects-pane {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 800px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .subjects-pane {
+    grid-column: auto;
   }
 
   .item {
