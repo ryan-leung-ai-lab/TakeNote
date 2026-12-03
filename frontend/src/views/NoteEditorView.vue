@@ -926,8 +926,8 @@ async function downloadPdf() {
           />
         </div>
 
-        <div class="preview-side">
-          <div class="meta panel">
+        <div class="preview-side panel">
+          <div class="meta">
             <div class="field field-title">
               <label for="title">Topic title</label>
               <input id="title" v-model="form.title" maxlength="255" required />
@@ -957,7 +957,7 @@ async function downloadPdf() {
             </div>
           </div>
 
-          <div v-show="previewVisible" class="panel pane preview">
+          <div v-show="previewVisible" class="preview-block">
             <label>Live preview</label>
             <div
               ref="previewEl"
@@ -981,16 +981,33 @@ async function downloadPdf() {
 .preview-side {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.95rem;
   min-width: 0;
 }
 
 .meta {
-  margin-bottom: 0;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) auto;
   gap: 0.65rem 0.75rem;
   align-items: end;
+}
+
+.preview-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.preview-block > label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
 }
 
 .meta .field-title {
@@ -1226,10 +1243,6 @@ async function downloadPdf() {
   font-size: 16px;
   line-height: 1.55;
   outline: none;
-}
-
-.pane.preview > label {
-  margin-bottom: 0.5rem;
 }
 
 .pane textarea:focus {
