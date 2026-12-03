@@ -1212,15 +1212,45 @@ async function downloadPdf() {
 
 .preview-scroll :deep(p),
 .preview-scroll :deep(li),
-.preview-scroll :deep(h1),
-.preview-scroll :deep(h2),
-.preview-scroll :deep(h3),
-.preview-scroll :deep(h4),
 .preview-scroll :deep(blockquote),
 .preview-scroll :deep(td),
 .preview-scroll :deep(th) {
   font-family: inherit;
   font-size: inherit;
+}
+
+.preview-scroll :deep(h1),
+.preview-scroll :deep(h2),
+.preview-scroll :deep(h3),
+.preview-scroll :deep(h4),
+.preview-scroll :deep(h5),
+.preview-scroll :deep(h6) {
+  font-family: inherit;
+  line-height: 1.25;
+}
+
+.preview-scroll :deep(h1) {
+  font-size: 2em;
+}
+
+.preview-scroll :deep(h2) {
+  font-size: 1.5em;
+}
+
+.preview-scroll :deep(h3) {
+  font-size: 1.25em;
+}
+
+.preview-scroll :deep(h4) {
+  font-size: 1.125em;
+}
+
+.preview-scroll :deep(h5) {
+  font-size: 1em;
+}
+
+.preview-scroll :deep(h6) {
+  font-size: 0.875em;
 }
 
 .preview-scroll :deep(code),
