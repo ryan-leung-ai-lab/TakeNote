@@ -533,23 +533,24 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 
 <style scoped>
 .notes-header {
-  align-items: flex-end;
+  align-items: center;
   gap: 1rem 1.25rem;
 }
 
 .header-actions {
+  --header-control-h: 2.65rem;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: flex-end;
-  gap: 0.75rem 1rem;
+  gap: 0.65rem;
   min-width: 0;
 }
 
 .filters {
   display: flex;
   gap: 0.65rem;
-  align-items: flex-end;
+  align-items: center;
   margin: 0;
   min-width: 0;
 }
@@ -558,6 +559,29 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   margin: 0;
   margin-bottom: 0;
   min-width: min(14rem, 42vw);
+}
+
+.filter-subject select {
+  box-sizing: border-box;
+  height: var(--header-control-h);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.header-actions .btn-row {
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.header-actions .btn {
+  box-sizing: border-box;
+  height: var(--header-control-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .check {
@@ -570,13 +594,16 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 
 .fav-filter {
   cursor: pointer;
-  padding: 0.45rem;
+  box-sizing: border-box;
+  padding: 0;
   margin: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
-  min-width: 2.4rem;
-  min-height: 2.4rem;
+  width: var(--header-control-h);
+  height: var(--header-control-h);
+  min-width: var(--header-control-h);
+  min-height: var(--header-control-h);
   display: inline-grid;
   place-items: center;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
