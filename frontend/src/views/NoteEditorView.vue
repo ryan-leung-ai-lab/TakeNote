@@ -9,6 +9,7 @@ import { useSubjectsStore } from '@/stores/subjects'
 import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
 import { exportMarkdown, exportPdf } from '@/utils/exportNote'
+import { formatMarkdown } from '@/utils/formatMarkdown'
 import { renderMarkdown } from '@/utils/markdown'
 
 const props = defineProps<{ id?: string }>()
@@ -39,6 +40,7 @@ function goBack() {
 const editorEl = ref<HTMLTextAreaElement | null>(null)
 const previewEl = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+const mdFileInput = ref<HTMLInputElement | null>(null)
 const syncingScroll = ref(false)
 const previewVisible = ref(true)
 
@@ -261,6 +263,7 @@ type MarkdownAction =
   | 'image'
   | 'hr'
   | 'table'
+  | 'format'
 
 const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'bold', label: 'Bold', title: 'Bold (Ctrl/⌘+B)' },
@@ -277,6 +280,7 @@ const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'image', label: 'Image', title: 'Insert image' },
   { id: 'hr', label: 'HR', title: 'Horizontal rule' },
   { id: 'table', label: 'Table', title: 'Insert empty table' },
+  { id: 'format', label: 'Format', title: 'Format Markdown (selection or document)' },
 ]
 
 type LatexSnippetId =
@@ -357,9 +361,59 @@ function applyHeading(level: 1 | 2 | 3, selected: string, start: number) {
   }
 }
 
+function applyFormatMarkdown() {
+  const el = editorEl.value
+  if (!el) {
+    form.content = formatMarkdown(form.content)
+    toast.success('Markdown formatted')
+    return
+  }
+
+  const start = el.selectionStart
+  const end = el.selectionEnd
+
+  if (start !== end) {
+    const selected = form.content.slice(start, end)
+    let formatted = formatMarkdown(selected)
+    if (!selected.endsWith('\n') && formatted.endsWith('\n')) {
+      formatted = formatted.slice(0, -1)
+    }
+    if (formatted === selected) {
+      toast.success('Already formatted')
+      return
+    }
+    writeEditorSelection(formatted, start, start + formatted.length)
+    toast.success('Selection formatted')
+    return
+  }
+
+  const formatted = formatMarkdown(form.content)
+  if (formatted === form.content) {
+    toast.success('Already formatted')
+    nextTick(() => {
+      el.focus()
+      el.setSelectionRange(start, start)
+    })
+    return
+  }
+
+  form.content = formatted
+  nextTick(() => {
+    el.focus()
+    const pos = Math.min(start, formatted.length)
+    el.setSelectionRange(pos, pos)
+  })
+  toast.success('Markdown formatted')
+}
+
 function applyMarkdown(action: MarkdownAction) {
   if (action === 'image') {
     fileInput.value?.click()
+    return
+  }
+
+  if (action === 'format') {
+    applyFormatMarkdown()
     return
   }
 
@@ -615,6 +669,49 @@ function onFilePicked(e: Event) {
   input.value = ''
 }
 
+function isMarkdownFile(file: File): boolean {
+  const name = file.name.toLowerCase()
+  if (name.endsWith('.md') || name.endsWith('.markdown')) return true
+  const type = (file.type || '').toLowerCase()
+  return type === 'text/markdown' || type === 'text/x-markdown' || type === 'text/plain'
+}
+
+async function importMarkdownFile(file: File) {
+  if (!isMarkdownFile(file)) {
+    toast.error('Please choose a .md file')
+    return
+  }
+  try {
+    let text = await file.text()
+    text = text.replace(/^\uFEFF/, '')
+
+    // Round-trip Export .md shape: `# Title\n\n<body>`
+    const headingMatch = text.match(/^#\s+([^\n]+)\r?\n(?:\r?\n)?([\s\S]*)$/)
+    if (headingMatch) {
+      form.title = headingMatch[1].trim().slice(0, 255)
+      form.content = headingMatch[2]
+    } else {
+      form.content = text
+      if (!form.title.trim()) {
+        form.title = file.name.replace(/\.(md|markdown)$/i, '').slice(0, 255)
+      }
+    }
+
+    await nextTick()
+    editorEl.value?.focus()
+    toast.success('Markdown imported')
+  } catch {
+    toast.error('Could not read Markdown file')
+  }
+}
+
+function onMdFilePicked(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) void importMarkdownFile(file)
+  input.value = ''
+}
+
 function onEditorScroll() {
   if (syncingScroll.value || !editorEl.value || !previewEl.value) return
   syncingScroll.value = true
@@ -710,9 +807,7 @@ async function downloadPdf() {
         <h1>{{ isNew ? 'New topic' : 'Edit topic' }}</h1>
       </div>
       <div class="btn-row">
-        <button class="btn btn-soft" type="button" :disabled="uploading" @click="fileInput?.click()">
-          {{ uploading ? 'Uploading…' : 'Upload image' }}
-        </button>
+        <button class="btn btn-soft" type="button" @click="mdFileInput?.click()">Import .md</button>
         <button class="btn btn-ghost" type="button" @click="previewVisible = !previewVisible">
           {{ previewVisible ? 'Hide preview' : 'Show preview' }}
         </button>
@@ -733,6 +828,13 @@ async function downloadPdf() {
       accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
       class="hidden-input"
       @change="onFilePicked"
+    />
+    <input
+      ref="mdFileInput"
+      type="file"
+      accept=".md,.markdown,text/markdown,text/plain"
+      class="hidden-input"
+      @change="onMdFilePicked"
     />
 
     <LoadingBlock v-if="!loaded" />
