@@ -728,7 +728,7 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 .topic-panel {
   padding: 0.75rem;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.7rem;
 }
 
@@ -858,7 +858,8 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
 
 .topic-actions {
   margin-top: auto;
-  gap: 0.35rem;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
 }
 
 .topic-actions .icon-btn {
@@ -881,15 +882,9 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   cursor: grabbing;
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1100px) {
   .topic-panel {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1000px) {
-  .topic-panel {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -918,6 +913,12 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
     grid-template-columns: 1fr;
   }
 
+  .topic-panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
   .topic-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
