@@ -307,11 +307,11 @@ async function downloadPdf() {
             <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field field-wide">
           <label for="title">Topic title</label>
           <input id="title" v-model="form.title" maxlength="255" required />
         </div>
-        <div class="field">
+        <div class="field field-wide">
           <label for="tags">Tags (comma-separated)</label>
           <input id="tags" v-model="form.tags" placeholder="algorithms, exam" />
         </div>
@@ -356,7 +356,7 @@ async function downloadPdf() {
 .meta {
   margin-bottom: 1.1rem;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.85rem 1rem;
 }
 
@@ -364,6 +364,7 @@ async function downloadPdf() {
   margin-bottom: 0;
 }
 
+.meta .field-wide,
 .meta .check,
 .meta .hint {
   grid-column: 1 / -1;
