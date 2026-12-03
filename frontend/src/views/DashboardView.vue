@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import SubjectIcon from '@/components/SubjectIcon.vue'
 import { useSubjectsStore } from '@/stores/subjects'
 
 const subjects = useSubjectsStore()
@@ -69,7 +70,7 @@ function formatActivity(iso?: string) {
         :to="`/notes?subjectId=${s.id}`"
       >
         <div class="tile-top">
-          <span class="subject-dot" :style="{ background: s.color }" />
+          <SubjectIcon class="subject-mark" :name="s.icon" :color="s.color" :size="22" />
           <h3>{{ s.name }}</h3>
         </div>
         <div class="tile-meta">

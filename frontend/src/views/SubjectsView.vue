@@ -2,10 +2,12 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import SubjectIcon from '@/components/SubjectIcon.vue'
 import { getErrorMessage } from '@/api/client'
 import { useSubjectsStore } from '@/stores/subjects'
 import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
+import { SUBJECT_ICON_KEYS } from '@/utils/subjectIcons'
 
 const subjects = useSubjectsStore()
 const themes = useThemesStore()
@@ -20,32 +22,8 @@ const form = reactive({
   icon: 'book',
 })
 
-/** Keys already used by the app (seed/default) plus related study icons. */
-const ICON_KEYS = [
-  'book',
-  'cpu',
-  'globe',
-  'languages',
-  'notebook',
-  'pencil',
-  'code',
-  'flask',
-  'atom',
-  'calculator',
-  'brain',
-  'lightbulb',
-  'graduation-cap',
-  'landmark',
-  'map',
-  'music',
-  'palette',
-  'beaker',
-  'sigma',
-  'heart',
-] as const
-
 const iconOptions = computed(() => {
-  const keys: string[] = [...ICON_KEYS]
+  const keys: string[] = [...SUBJECT_ICON_KEYS]
   if (form.icon && !keys.includes(form.icon)) {
     keys.unshift(form.icon)
   }
@@ -259,9 +237,12 @@ async function beginCreateTheme() {
         </div>
         <div class="field">
           <label for="icon">Icon</label>
-          <select id="icon" v-model="form.icon" required>
-            <option v-for="key in iconOptions" :key="key" :value="key">{{ key }}</option>
-          </select>
+          <div class="icon-picker">
+            <SubjectIcon :name="form.icon" :color="form.color" :size="20" />
+            <select id="icon" v-model="form.icon" required>
+              <option v-for="key in iconOptions" :key="key" :value="key">{{ key }}</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <label>Color</label>
@@ -333,7 +314,7 @@ async function beginCreateTheme() {
             @keydown.space.prevent="onItemActivate(s.id, $event)"
           >
             <div class="item-main">
-              <span class="subject-dot" :style="{ background: s.color }" />
+              <SubjectIcon class="subject-mark" :name="s.icon" :color="s.color" :size="22" />
               <div>
                 <h3>{{ s.name }}</h3>
                 <p class="muted small">{{ s.noteCount }} topics · {{ s.flashcardCount }} cards</p>
@@ -490,6 +471,21 @@ async function beginCreateTheme() {
   display: flex;
   gap: 0.8rem;
   align-items: flex-start;
+  min-width: 0;
+}
+
+.subject-mark {
+  margin-top: 0.15rem;
+}
+
+.icon-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.icon-picker select {
+  flex: 1;
   min-width: 0;
 }
 
