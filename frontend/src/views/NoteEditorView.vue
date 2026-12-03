@@ -9,7 +9,6 @@ import { useSubjectsStore } from '@/stores/subjects'
 import { useThemesStore } from '@/stores/themes'
 import { useToastStore } from '@/stores/toast'
 import { exportMarkdown, exportPdf } from '@/utils/exportNote'
-import { formatMarkdown } from '@/utils/formatMarkdown'
 import { renderMarkdown } from '@/utils/markdown'
 
 const props = defineProps<{ id?: string }>()
@@ -263,7 +262,6 @@ type MarkdownAction =
   | 'image'
   | 'hr'
   | 'table'
-  | 'format'
 
 const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'bold', label: 'Bold', title: 'Bold (Ctrl/⌘+B)' },
@@ -280,7 +278,6 @@ const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'image', label: 'Image', title: 'Insert image' },
   { id: 'hr', label: 'HR', title: 'Horizontal rule' },
   { id: 'table', label: 'Table', title: 'Insert empty table' },
-  { id: 'format', label: 'Format', title: 'Format Markdown (selection or document)' },
 ]
 
 type LatexSnippetId =
@@ -290,6 +287,9 @@ type LatexSnippetId =
   | 'sqrt'
   | 'sum'
   | 'int'
+  | 'matrix'
+  | 'pmatrix'
+  | 'bmatrix'
   | 'alpha'
   | 'beta'
   | 'times'
@@ -309,6 +309,9 @@ const latexSnippets: { id: LatexSnippetId; label: string; title: string }[] = [
   { id: 'sqrt', label: '\\sqrt{}', title: 'Square root' },
   { id: 'sum', label: '\\sum_{}^{}', title: 'Summation' },
   { id: 'int', label: '\\int_{}^{}', title: 'Integral' },
+  { id: 'matrix', label: '\\begin{matrix}', title: 'Matrix' },
+  { id: 'pmatrix', label: '\\begin{pmatrix}', title: 'Parentheses matrix' },
+  { id: 'bmatrix', label: '\\begin{bmatrix}', title: 'Brackets matrix' },
   { id: 'alpha', label: '\\alpha', title: 'Alpha' },
   { id: 'beta', label: '\\beta', title: 'Beta' },
   { id: 'times', label: '\\times', title: 'Times' },
@@ -361,59 +364,9 @@ function applyHeading(level: 1 | 2 | 3, selected: string, start: number) {
   }
 }
 
-function applyFormatMarkdown() {
-  const el = editorEl.value
-  if (!el) {
-    form.content = formatMarkdown(form.content)
-    toast.success('Markdown formatted')
-    return
-  }
-
-  const start = el.selectionStart
-  const end = el.selectionEnd
-
-  if (start !== end) {
-    const selected = form.content.slice(start, end)
-    let formatted = formatMarkdown(selected)
-    if (!selected.endsWith('\n') && formatted.endsWith('\n')) {
-      formatted = formatted.slice(0, -1)
-    }
-    if (formatted === selected) {
-      toast.success('Already formatted')
-      return
-    }
-    writeEditorSelection(formatted, start, start + formatted.length)
-    toast.success('Selection formatted')
-    return
-  }
-
-  const formatted = formatMarkdown(form.content)
-  if (formatted === form.content) {
-    toast.success('Already formatted')
-    nextTick(() => {
-      el.focus()
-      el.setSelectionRange(start, start)
-    })
-    return
-  }
-
-  form.content = formatted
-  nextTick(() => {
-    el.focus()
-    const pos = Math.min(start, formatted.length)
-    el.setSelectionRange(pos, pos)
-  })
-  toast.success('Markdown formatted')
-}
-
 function applyMarkdown(action: MarkdownAction) {
   if (action === 'image') {
     fileInput.value?.click()
-    return
-  }
-
-  if (action === 'format') {
-    applyFormatMarkdown()
     return
   }
 
@@ -610,6 +563,18 @@ function applyLatexSnippet(id: LatexSnippetId) {
         selectFrom = start + '\\int_{'.length
         selectTo = selectFrom + 'a'.length
       }
+      break
+    }
+    case 'matrix':
+    case 'pmatrix':
+    case 'bmatrix': {
+      const env = id
+      const body = selected || 'a & b \\\\\nc & d'
+      const open = `\\begin{${env}}\n`
+      const close = `\n\\end{${env}}`
+      insertion = `${open}${body}${close}`
+      selectFrom = start + open.length
+      selectTo = selectFrom + body.length
       break
     }
     case 'alpha':
@@ -958,7 +923,6 @@ async function downloadPdf() {
           </div>
 
           <div v-show="previewVisible" class="preview-block">
-            <label>Live preview</label>
             <div
               ref="previewEl"
               class="markdown-body preview-scroll"
@@ -1000,14 +964,6 @@ async function downloadPdf() {
   min-width: 0;
   padding-top: 0.85rem;
   border-top: 1px solid var(--border);
-}
-
-.preview-block > label {
-  display: block;
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--text-muted);
-  margin-bottom: 0.5rem;
 }
 
 .meta .field-title {
