@@ -556,59 +556,27 @@ async function downloadPdf() {
     <LoadingBlock v-if="!loaded" />
 
     <div v-else class="editor-shell">
-      <div class="meta panel">
-        <div class="field field-title">
-          <label for="title">Topic title</label>
-          <input id="title" v-model="form.title" maxlength="255" required />
-        </div>
-        <div class="field">
-          <label for="subject">Subject</label>
-          <select id="subject" v-model="form.subjectId" required>
-            <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="theme">Theme</label>
-          <select id="theme" v-model="form.themeId" required>
-            <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
-        </div>
-        <div class="field field-tags">
-          <label for="tags">Tags</label>
-          <input id="tags" v-model="form.tags" placeholder="algorithms, exam" />
-        </div>
-        <div class="field field-favorite">
-          <span class="favorite-label">Favorite</span>
-          <label class="check">
-            <input v-model="form.isFavorite" type="checkbox" />
-            <span class="visually-hidden">Favorite</span>
-          </label>
-        </div>
-      </div>
-
       <div class="split" :class="{ 'preview-off': !previewVisible }">
         <div class="panel pane">
           <div class="pane-head">
-            <div class="pane-head-main">
-              <label for="content">Markdown</label>
-              <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting">
-                <button
-                  v-for="tool in markdownTools"
-                  :key="tool.id"
-                  class="md-tool"
-                  type="button"
-                  :class="{
-                    'is-bold': tool.id === 'bold',
-                    'is-italic': tool.id === 'italic',
-                  }"
-                  :title="tool.title"
-                  :aria-label="tool.title"
-                  @mousedown.prevent
-                  @click="applyMarkdown(tool.id)"
-                >
-                  {{ tool.label }}
-                </button>
-              </div>
+            <label for="content">Markdown</label>
+            <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting">
+              <button
+                v-for="tool in markdownTools"
+                :key="tool.id"
+                class="md-tool"
+                type="button"
+                :class="{
+                  'is-bold': tool.id === 'bold',
+                  'is-italic': tool.id === 'italic',
+                }"
+                :title="tool.title"
+                :aria-label="tool.title"
+                @mousedown.prevent
+                @click="applyMarkdown(tool.id)"
+              >
+                {{ tool.label }}
+              </button>
             </div>
             <div class="pane-prefs">
               <label class="pref">
@@ -639,15 +607,48 @@ async function downloadPdf() {
             @scroll="onEditorScroll"
           />
         </div>
-        <div v-show="previewVisible" class="panel pane preview">
-          <label>Live preview</label>
-          <div
-            ref="previewEl"
-            class="markdown-body preview-scroll"
-            :style="editorTextStyle"
-            @scroll="onPreviewScroll"
-            v-html="previewHtml"
-          />
+
+        <div class="preview-side">
+          <div class="meta panel">
+            <div class="field field-title">
+              <label for="title">Topic title</label>
+              <input id="title" v-model="form.title" maxlength="255" required />
+            </div>
+            <div class="field">
+              <label for="subject">Subject</label>
+              <select id="subject" v-model="form.subjectId" required>
+                <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="theme">Theme</label>
+              <select id="theme" v-model="form.themeId" required>
+                <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+            <div class="field field-tags">
+              <label for="tags">Tags</label>
+              <input id="tags" v-model="form.tags" placeholder="algorithms, exam" />
+            </div>
+            <div class="field field-favorite">
+              <span class="favorite-label">Favorite</span>
+              <label class="check">
+                <input v-model="form.isFavorite" type="checkbox" />
+                <span class="visually-hidden">Favorite</span>
+              </label>
+            </div>
+          </div>
+
+          <div v-show="previewVisible" class="panel pane preview">
+            <label>Live preview</label>
+            <div
+              ref="previewEl"
+              class="markdown-body preview-scroll"
+              :style="editorTextStyle"
+              @scroll="onPreviewScroll"
+              v-html="previewHtml"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -659,17 +660,23 @@ async function downloadPdf() {
   animation: rise 0.45s ease both;
 }
 
+.preview-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
 .meta {
-  margin-bottom: 1.1rem;
+  margin-bottom: 0;
   display: grid;
-  grid-template-columns:
-    minmax(10rem, 1.5fr)
-    minmax(7.5rem, 0.9fr)
-    minmax(7.5rem, 0.9fr)
-    minmax(8rem, 1.1fr)
-    auto;
-  gap: 0.65rem 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.75rem;
   align-items: end;
+}
+
+.meta .field-title {
+  grid-column: 1 / -1;
 }
 
 .meta .field {
@@ -715,13 +722,13 @@ async function downloadPdf() {
 
 .split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 1.1rem;
-  align-items: stretch;
+  align-items: start;
 }
 
 .split.preview-off {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
 }
 
 .pane {
@@ -732,22 +739,13 @@ async function downloadPdf() {
 
 .pane-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.55rem 1rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
   margin-bottom: 0.5rem;
 }
 
-.pane-head-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem 0.75rem;
-  min-width: 0;
-}
-
-.pane-head-main > label,
+.pane-head > label,
 .pane > label {
   display: block;
   font-size: 0.82rem;
@@ -897,19 +895,9 @@ async function downloadPdf() {
   font-weight: 500;
 }
 
-@media (max-width: 1100px) {
-  .meta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-  }
-
-  .meta .field-favorite {
-    align-self: stretch;
-  }
-}
-
 @media (max-width: 900px) {
-  .split {
+  .split,
+  .split.preview-off {
     grid-template-columns: 1fr;
   }
 
