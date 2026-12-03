@@ -455,7 +455,6 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
               <div class="topic-main">
                 <div class="title-row">
                   <h3 class="topic-title">{{ n.title }}</h3>
-                  <span v-if="n.isPinned" class="pin-badge" title="Pinned" aria-hidden="true">📌</span>
                 </div>
                 <div v-if="n.tags.length" class="topic-meta">
                   <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
@@ -853,12 +852,6 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
   letter-spacing: -0.02em;
   line-height: 1.25;
   min-width: 0;
-}
-
-.pin-badge {
-  flex-shrink: 0;
-  font-size: 0.85rem;
-  line-height: 1.2;
 }
 
 .note-row:hover .topic-title,
