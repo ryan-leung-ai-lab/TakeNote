@@ -351,11 +351,11 @@ async function downloadPdf() {
             <option v-for="t in subjectThemes" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
         </div>
-        <div class="field field-wide">
+        <div class="field">
           <label for="title">Topic title</label>
           <input id="title" v-model="form.title" maxlength="255" required />
         </div>
-        <div class="field field-wide">
+        <div class="field">
           <label for="tags">Tags (comma-separated)</label>
           <input id="tags" v-model="form.tags" placeholder="algorithms, exam" />
         </div>
