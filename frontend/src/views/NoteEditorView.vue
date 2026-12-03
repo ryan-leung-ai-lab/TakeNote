@@ -777,10 +777,10 @@ async function downloadPdf() {
         <h1>{{ isNew ? 'New topic' : 'Edit topic' }}</h1>
       </div>
       <div class="btn-row">
-        <button class="btn btn-soft" type="button" @click="mdFileInput?.click()">Import .md</button>
         <button class="btn btn-ghost" type="button" @click="toggleEditMode">
           {{ editMode ? 'View mode' : 'Edit mode' }}
         </button>
+        <button class="btn btn-soft" type="button" @click="mdFileInput?.click()">Import .md</button>
         <button class="btn btn-ghost" type="button" @click="downloadMd">Export .md</button>
         <button class="btn btn-ghost" type="button" :disabled="exporting" @click="downloadPdf">
           {{ exporting ? 'PDF…' : 'Export PDF' }}
@@ -788,7 +788,24 @@ async function downloadPdf() {
         <button class="btn" type="button" :disabled="saving" @click="save">
           {{ saving ? 'Saving…' : 'Save' }}
         </button>
-        <button class="btn btn-ghost" type="button" @click="goBack">Back</button>
+        <button class="btn btn-ghost back-btn" type="button" aria-label="Back" title="Back" @click="goBack">
+          <svg
+            class="back-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5" />
+            <path d="M12 19l-7-7 7-7" />
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -945,6 +962,19 @@ async function downloadPdf() {
 <style scoped>
 .editor-shell {
   animation: rise 0.45s ease both;
+}
+
+.back-btn {
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.back-icon {
+  display: block;
 }
 
 .preview-side {
