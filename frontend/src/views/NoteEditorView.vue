@@ -97,12 +97,12 @@ const editorSizeOptions: { value: EditorSize; label: string }[] = EDITOR_SIZE_VA
 
 function readStoredFont(): EditorFont {
   const v = localStorage.getItem(EDITOR_FONT_KEY)
-  return editorFontOptions.some((o) => o.value === v) ? (v as EditorFont) : 'mono'
+  return editorFontOptions.some((o) => o.value === v) ? (v as EditorFont) : 'times'
 }
 
 function readStoredSize(): EditorSize {
   const v = localStorage.getItem(EDITOR_SIZE_KEY)
-  return EDITOR_SIZE_VALUES.includes(v as EditorSize) ? (v as EditorSize) : '16'
+  return EDITOR_SIZE_VALUES.includes(v as EditorSize) ? (v as EditorSize) : '14'
 }
 
 const editorFont = ref<EditorFont>(readStoredFont())
@@ -110,7 +110,8 @@ const editorFontSize = ref<EditorSize>(readStoredSize())
 
 const editorTextStyle = computed(() => {
   const family =
-    editorFontOptions.find((o) => o.value === editorFont.value)?.family ?? 'var(--font-mono)'
+    editorFontOptions.find((o) => o.value === editorFont.value)?.family ??
+    "'Times New Roman', Times, serif"
   return {
     fontFamily: family,
     fontSize: `${editorFontSize.value}px`,
