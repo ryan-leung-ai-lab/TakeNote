@@ -8,8 +8,13 @@
   --paper: #f3f6fb;
   --paper-elevated: #ffffff;
   --paper-glass: rgba(255, 255, 255, 0.72);
-  --sidebar: #101a2b;
-  --sidebar-text: #e8eef8;
+  --sidebar: #1a2228;
+  --sidebar-text: #f0f3f5;
+  --sidebar-muted: rgba(240, 243, 245, 0.62);
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-active: rgba(109, 147, 132, 0.22);
+  --sidebar-accent: #6d9384;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
   --accent: #2a6f97;
   --accent-strong: #1f5a7a;
   --accent-soft: rgba(42, 111, 151, 0.12);
@@ -46,8 +51,13 @@ html[data-theme='dark'] {
   --paper: #0c121c;
   --paper-elevated: #151d2c;
   --paper-glass: rgba(21, 29, 44, 0.78);
-  --sidebar: #080d16;
-  --sidebar-text: #e8eef8;
+  --sidebar: #12161a;
+  --sidebar-text: #eef2f4;
+  --sidebar-muted: rgba(238, 242, 244, 0.58);
+  --sidebar-hover: rgba(255, 255, 255, 0.05);
+  --sidebar-active: rgba(122, 158, 145, 0.2);
+  --sidebar-accent: #7a9e91;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
   --accent: #5ba4cc;
   --accent-strong: #7bb8d8;
   --accent-soft: rgba(91, 164, 204, 0.16);
@@ -137,14 +147,14 @@ p {
   height: 100vh;
   padding: 1.6rem 1rem 1.25rem;
   background:
-    linear-gradient(180deg, rgba(42, 111, 151, 0.18), transparent 38%),
-    var(--bg-sidebar);
+    linear-gradient(165deg, color-mix(in srgb, var(--sidebar-accent) 16%, transparent), transparent 42%),
+    linear-gradient(180deg, #222b32 0%, var(--bg-sidebar) 38%, #10151a 100%);
   color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
   gap: 1.6rem;
   z-index: 20;
-  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  border-right: 1px solid var(--sidebar-border);
 }
 
 .brand {
@@ -159,15 +169,16 @@ p {
   width: 2.55rem;
   height: 2.55rem;
   border-radius: 12px;
-  background: linear-gradient(145deg, #3d8bb5 0%, #2a6f97 55%, #1f5a7a 100%);
+  background: linear-gradient(145deg, #8fb5a7 0%, var(--sidebar-accent) 52%, #4f7367 100%);
   display: grid;
   place-items: center;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.15rem;
-  color: #f4f8fc;
+  color: #f7fbf9;
   letter-spacing: -0.04em;
   flex-shrink: 0;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
 }
 
 .brand-text {
@@ -191,7 +202,7 @@ p {
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--sidebar-text) 72%, transparent);
+  color: var(--sidebar-muted);
   line-height: 1.2;
   text-align: center;
   max-width: 11.5rem;
@@ -211,20 +222,20 @@ p {
   gap: 0.75rem;
   padding: 0.72rem 0.9rem;
   border-radius: var(--radius-sm);
-  color: rgba(232, 238, 248, 0.72);
+  color: var(--sidebar-muted);
   font-weight: 500;
   transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: var(--sidebar-hover);
+  color: var(--sidebar-text);
   transform: translateX(3px);
 }
 
 .nav-link.active {
-  background: rgba(91, 164, 204, 0.16);
-  color: #fff;
+  background: var(--sidebar-active);
+  color: var(--sidebar-text);
 }
 
 .nav-link.active::before {
@@ -235,7 +246,7 @@ p {
   bottom: 18%;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--warm);
+  background: var(--sidebar-accent);
   animation: navMark 0.35s ease both;
 }
 

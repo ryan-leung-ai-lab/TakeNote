@@ -175,13 +175,16 @@ useKeydown((e) => {
 }
 
 .side-btn {
-  color: var(--sidebar-text);
-  border-color: rgba(232, 238, 248, 0.18);
   justify-content: flex-start;
+  color: var(--sidebar-text) !important;
+  background: transparent !important;
+  border: 1px solid var(--sidebar-border) !important;
 }
 
 .side-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--sidebar-hover) !important;
+  border-color: color-mix(in srgb, var(--sidebar-accent) 45%, var(--sidebar-border)) !important;
+  color: var(--sidebar-text) !important;
 }
 
 @media (max-width: 900px) {
