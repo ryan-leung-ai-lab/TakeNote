@@ -58,22 +58,19 @@ async function runSearch() {
       />
 
       <div v-else class="results">
-        <section v-if="result.notes.length">
-          <h2>Topics</h2>
-          <div class="list">
-            <RouterLink
-              v-for="n in result.notes"
-              :key="n.id"
-              class="panel hit"
-              :to="`/notes/${n.id}`"
-            >
-              <h3>{{ n.title }}</h3>
-              <div class="tags">
-                <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
-              </div>
-            </RouterLink>
-          </div>
-        </section>
+        <div v-if="result.notes.length" class="list">
+          <RouterLink
+            v-for="n in result.notes"
+            :key="n.id"
+            class="panel hit"
+            :to="`/notes/${n.id}`"
+          >
+            <h3>{{ n.title }}</h3>
+            <div class="tags">
+              <span v-for="t in n.tags" :key="t" class="tag">{{ t }}</span>
+            </div>
+          </RouterLink>
+        </div>
       </div>
     </template>
   </section>
@@ -115,11 +112,6 @@ async function runSearch() {
   display: flex;
   flex-direction: column;
   gap: 1.6rem;
-}
-
-.results h2 {
-  margin-bottom: 0.75rem;
-  font-size: 1.2rem;
 }
 
 .list {
