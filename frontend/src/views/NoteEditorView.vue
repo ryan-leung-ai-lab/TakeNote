@@ -560,24 +560,6 @@ async function downloadPdf() {
         <div class="panel pane">
           <div class="pane-head">
             <label for="content">Markdown</label>
-            <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting">
-              <button
-                v-for="tool in markdownTools"
-                :key="tool.id"
-                class="md-tool"
-                type="button"
-                :class="{
-                  'is-bold': tool.id === 'bold',
-                  'is-italic': tool.id === 'italic',
-                }"
-                :title="tool.title"
-                :aria-label="tool.title"
-                @mousedown.prevent
-                @click="applyMarkdown(tool.id)"
-              >
-                {{ tool.label }}
-              </button>
-            </div>
             <div class="pane-prefs">
               <label class="pref">
                 <span>Font style</span>
@@ -595,6 +577,24 @@ async function downloadPdf() {
                   </option>
                 </select>
               </label>
+            </div>
+            <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting">
+              <button
+                v-for="tool in markdownTools"
+                :key="tool.id"
+                class="md-tool"
+                type="button"
+                :class="{
+                  'is-bold': tool.id === 'bold',
+                  'is-italic': tool.id === 'italic',
+                }"
+                :title="tool.title"
+                :aria-label="tool.title"
+                @mousedown.prevent
+                @click="applyMarkdown(tool.id)"
+              >
+                {{ tool.label }}
+              </button>
             </div>
           </div>
           <textarea
