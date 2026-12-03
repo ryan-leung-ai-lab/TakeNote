@@ -137,7 +137,7 @@ function startThemeEdit(themeId: number) {
   themeForm.name = t.name
 }
 
-function startEdit(id: number) {
+function startEditSubject(id: number) {
   const s = subjects.items.find((x) => x.id === id)
   if (!s) return
   editingId.value = id
@@ -146,26 +146,30 @@ function startEdit(id: number) {
   form.color = s.color
   form.icon = s.icon || 'book'
   themeForm.subjectId = id
-  const firstTheme = themes.forSubject(id)[0]
-  if (firstTheme) {
-    startThemeEdit(firstTheme.id)
-  } else {
-    resetThemeForm(true)
-    themeForm.subjectId = id
-  }
+}
+
+/** Empty card space → edit subject + create a new theme for it. */
+function startCreateThemeForSubject(id: number) {
+  startEditSubject(id)
+  resetThemeForm(true)
+  themeForm.subjectId = id
+}
+
+/** Existing theme row → edit subject + update that theme. */
+function startUpdateTheme(subjectId: number, themeId: number) {
+  startEditSubject(subjectId)
+  startThemeEdit(themeId)
 }
 
 function onItemActivate(id: number, event: MouseEvent | KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (target?.closest('button, a, input, select, textarea')) return
-  const themeBtn = target?.closest('[data-theme-id]') as HTMLElement | null
-  if (themeBtn?.dataset.themeId) {
-    const themeId = Number(themeBtn.dataset.themeId)
-    startEdit(id)
-    startThemeEdit(themeId)
+  const themeRow = target?.closest('[data-theme-id]') as HTMLElement | null
+  if (themeRow?.dataset.themeId) {
+    startUpdateTheme(id, Number(themeRow.dataset.themeId))
     return
   }
-  startEdit(id)
+  startCreateThemeForSubject(id)
 }
 
 async function submit() {
@@ -250,7 +254,7 @@ async function remove(id: number) {
       <form class="panel" @submit.prevent="submitTheme">
         <h2>{{ editingThemeId ? 'Update theme' : 'New theme' }}</h2>
         <p class="muted theme-hint">
-          Themes sit under a subject (e.g. Physics → Force). Click a subject card to edit it and its theme.
+          Click empty space on a subject card to create a theme; click an existing theme to update it.
         </p>
         <div class="field">
           <label for="theme-subject">Subject</label>
@@ -384,6 +388,14 @@ async function remove(id: number) {
   font-weight: 650;
   border-radius: 8px;
   padding: 0.15rem 0.25rem;
+}
+
+.theme-row {
+  cursor: pointer;
+}
+
+.theme-row:hover {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 }
 
 .theme-row.active {
