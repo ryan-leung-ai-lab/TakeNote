@@ -3,6 +3,7 @@ package com.takenote.service;
 import com.takenote.dto.PageResponse;
 import com.takenote.dto.SubjectDtos;
 import com.takenote.entity.Subject;
+import com.takenote.exception.BadRequestException;
 import com.takenote.exception.ResourceNotFoundException;
 import com.takenote.mapper.EntityMapper;
 import com.takenote.repository.FlashcardRepository;
@@ -91,6 +92,10 @@ public class SubjectService {
 
     public void delete(Long id) {
         Subject subject = findEntity(id);
+        long themeCount = themeRepository.countBySubjectId(id);
+        if (themeCount > 0) {
+            throw new BadRequestException("Cannot delete subject while it still has themes");
+        }
         // Remove dependent rows first (SQLite FK / JPA orphan safety)
         quizRepository.findBySubjectId(id, org.springframework.data.domain.Pageable.unpaged())
                 .forEach(quizRepository::delete);
@@ -98,8 +103,6 @@ public class SubjectService {
                 .forEach(flashcardRepository::delete);
         noteRepository.findBySubjectId(id, org.springframework.data.domain.Pageable.unpaged())
                 .forEach(noteRepository::delete);
-        themeRepository.findBySubjectIdOrderBySortOrderAscNameAsc(id)
-                .forEach(themeRepository::delete);
         subjectRepository.delete(subject);
     }
 

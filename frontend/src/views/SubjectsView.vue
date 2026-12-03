@@ -113,7 +113,11 @@ async function submitTheme() {
 async function removeTheme(id: number) {
   const theme = themes.items.find((t) => t.id === id)
   const label = theme?.name ?? 'this theme'
-  if (!confirm(`Delete theme “${label}”? It must have no topics.`)) return
+  if ((theme?.topicCount ?? 0) > 0) {
+    toast.error(`Cannot delete theme “${label}” while it still has topics`)
+    return
+  }
+  if (!confirm(`Delete theme “${label}”?`)) return
   try {
     await themes.remove(id)
     if (editingThemeId.value === id) resetThemeForm(true)
@@ -200,13 +204,14 @@ async function submit() {
 async function remove(id: number) {
   const subject = subjects.items.find((s) => s.id === id)
   const label = subject?.name ?? 'this subject'
-  if (
-    !confirm(
-      `Delete subject “${label}” and all related notes, cards, and quizzes? This cannot be undone.`,
+  const themeCount = themes.forSubject(id).length
+  if (themeCount > 0) {
+    toast.error(
+      `Cannot delete subject “${label}” while it still has ${themeCount} theme${themeCount === 1 ? '' : 's'}`,
     )
-  ) {
     return
   }
+  if (!confirm(`Delete subject “${label}”? This cannot be undone.`)) return
   try {
     await subjects.remove(id)
     if (editingId.value === id) resetForm()
@@ -328,7 +333,12 @@ async function remove(id: number) {
                       class="btn btn-ghost icon-btn"
                       type="button"
                       aria-label="Delete theme"
-                      title="Delete theme"
+                      :title="
+                        t.topicCount > 0
+                          ? 'Cannot delete theme while it still has topics'
+                          : 'Delete theme'
+                      "
+                      :disabled="t.topicCount > 0"
                       @click.stop="removeTheme(t.id)"
                     >
                       <span aria-hidden="true">✕</span>
@@ -341,8 +351,13 @@ async function remove(id: number) {
               <button
                 class="btn btn-danger icon-btn"
                 type="button"
-                aria-label="Delete"
-                title="Delete"
+                aria-label="Delete subject"
+                :title="
+                  themes.forSubject(s.id).length > 0
+                    ? 'Cannot delete subject while themes still exist'
+                    : 'Delete subject'
+                "
+                :disabled="themes.forSubject(s.id).length > 0"
                 @click.stop="remove(s.id)"
               >
                 <span aria-hidden="true">✕</span>
