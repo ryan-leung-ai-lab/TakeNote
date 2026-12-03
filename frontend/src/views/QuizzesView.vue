@@ -26,6 +26,12 @@ async function load() {
   }
 }
 
+function onSubjectChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  subjectId.value = value ? Number(value) : undefined
+  load()
+}
+
 onMounted(async () => {
   await subjects.fetchAll()
   await load()
@@ -34,29 +40,20 @@ onMounted(async () => {
 
 <template>
   <section>
-    <header class="page-header">
+    <header class="page-header quizzes-header">
       <div>
         <h1>Quizzes</h1>
       </div>
-    </header>
-
-    <div class="filters panel">
-      <div class="field" style="margin: 0; max-width: 280px">
-        <label>Subject</label>
-        <select
-          :value="subjectId ?? ''"
-          @change="
-            subjectId = ($event.target as HTMLSelectElement).value
-              ? Number(($event.target as HTMLSelectElement).value)
-              : undefined;
-            load()
-          "
-        >
-          <option value="">All</option>
-          <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
+      <div class="header-actions">
+        <div class="field filter-subject">
+          <label for="quiz-subject">Subject</label>
+          <select id="quiz-subject" :value="subjectId ?? ''" @change="onSubjectChange">
+            <option value="">All subjects</option>
+            <option v-for="s in subjects.items" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </div>
       </div>
-    </div>
+    </header>
 
     <LoadingBlock v-if="loading" />
     <EmptyState
@@ -77,8 +74,23 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.filters {
-  margin-bottom: 1.15rem;
+.quizzes-header {
+  align-items: flex-end;
+  gap: 1rem 1.25rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.75rem 1rem;
+  min-width: 0;
+}
+
+.filter-subject {
+  margin: 0;
+  min-width: min(14rem, 42vw);
 }
 
 .grid {
@@ -111,5 +123,21 @@ onMounted(async () => {
 
 .small {
   font-size: 0.85rem;
+}
+
+@media (max-width: 700px) {
+  .quizzes-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    justify-content: stretch;
+  }
+
+  .filter-subject {
+    flex: 1;
+    min-width: 0;
+  }
 }
 </style>
