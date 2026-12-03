@@ -249,22 +249,32 @@ function insertAtCursor(text: string) {
 type MarkdownAction =
   | 'bold'
   | 'italic'
-  | 'heading'
+  | 'strike'
+  | 'h1'
+  | 'h2'
+  | 'h3'
   | 'link'
   | 'bullet'
   | 'numbered'
+  | 'inline-code'
   | 'code'
-  | 'quote'
+  | 'image'
+  | 'hr'
 
 const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'bold', label: 'Bold', title: 'Bold (Ctrl/⌘+B)' },
   { id: 'italic', label: 'Italic', title: 'Italic (Ctrl/⌘+I)' },
-  { id: 'heading', label: 'H2', title: 'Heading' },
+  { id: 'strike', label: 'Strike', title: 'Strikethrough' },
+  { id: 'h1', label: 'H1', title: 'Heading 1' },
+  { id: 'h2', label: 'H2', title: 'Heading 2' },
+  { id: 'h3', label: 'H3', title: 'Heading 3' },
   { id: 'link', label: 'Link', title: 'Link (Ctrl/⌘+K)' },
   { id: 'bullet', label: '• List', title: 'Bullet list' },
   { id: 'numbered', label: '1. List', title: 'Numbered list' },
-  { id: 'code', label: 'Code', title: 'Code (Ctrl/⌘+Shift+E)' },
-  { id: 'quote', label: 'Quote', title: 'Quote' },
+  { id: 'inline-code', label: '`Code`', title: 'Inline code' },
+  { id: 'code', label: 'Code block', title: 'Code block (Ctrl/⌘+Shift+E)' },
+  { id: 'image', label: 'Image', title: 'Insert image' },
+  { id: 'hr', label: 'HR', title: 'Horizontal rule' },
 ]
 
 function prefixLines(text: string, prefixForIndex: (i: number) => string) {
@@ -272,7 +282,22 @@ function prefixLines(text: string, prefixForIndex: (i: number) => string) {
   return lines.map((line, i) => `${prefixForIndex(i)}${line}`).join('\n')
 }
 
+function applyHeading(level: 1 | 2 | 3, selected: string, start: number) {
+  const marks = '#'.repeat(level)
+  const body = selected || `Heading ${level}`
+  return {
+    insertion: `${marks} ${body}`,
+    selectFrom: start + marks.length + 1,
+    selectTo: start + marks.length + 1 + body.length,
+  }
+}
+
 function applyMarkdown(action: MarkdownAction) {
+  if (action === 'image') {
+    fileInput.value?.click()
+    return
+  }
+
   const el = editorEl.value
   if (!el) return
 
@@ -301,11 +326,23 @@ function applyMarkdown(action: MarkdownAction) {
       selectTo = selectFrom + body.length
       break
     }
-    case 'heading': {
-      const body = selected || 'Heading'
-      insertion = `## ${body}`
-      selectFrom = start + 3
+    case 'strike': {
+      const body = selected || 'strikethrough'
+      insertion = `~~${body}~~`
+      selectFrom = start + 2
       selectTo = selectFrom + body.length
+      break
+    }
+    case 'h1': {
+      ;({ insertion, selectFrom, selectTo } = applyHeading(1, selected, start))
+      break
+    }
+    case 'h2': {
+      ;({ insertion, selectFrom, selectTo } = applyHeading(2, selected, start))
+      break
+    }
+    case 'h3': {
+      ;({ insertion, selectFrom, selectTo } = applyHeading(3, selected, start))
       break
     }
     case 'link': {
@@ -327,23 +364,26 @@ function applyMarkdown(action: MarkdownAction) {
       selectTo = start + insertion.length
       break
     }
-    case 'code': {
-      if (selected.includes('\n') || !selected) {
-        const body = selected || 'code'
-        insertion = `\`\`\`\n${body}\n\`\`\``
-        selectFrom = start + 4
-        selectTo = selectFrom + body.length
-      } else {
-        insertion = `\`${selected}\``
-        selectFrom = start + 1
-        selectTo = selectFrom + selected.length
-      }
+    case 'inline-code': {
+      const body = selected || 'code'
+      insertion = `\`${body}\``
+      selectFrom = start + 1
+      selectTo = selectFrom + body.length
       break
     }
-    case 'quote': {
-      insertion = prefixLines(selected, () => '> ')
-      selectFrom = start
-      selectTo = start + insertion.length
+    case 'code': {
+      const body = selected || 'code'
+      insertion = `\`\`\`\n${body}\n\`\`\``
+      selectFrom = start + 4
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'hr': {
+      const needsLead = before.length > 0 && !before.endsWith('\n')
+      const needsTrail = after.length > 0 && !after.startsWith('\n')
+      insertion = `${needsLead ? '\n' : ''}\n---\n${needsTrail ? '\n' : ''}`
+      selectFrom = start + insertion.length
+      selectTo = selectFrom
       break
     }
   }
