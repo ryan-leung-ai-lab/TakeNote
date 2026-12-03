@@ -412,19 +412,26 @@ async function beginCreateTheme() {
   list-style: none;
   margin: 0.55rem 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.28rem 0.45rem;
 }
 
 .theme-list li {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  min-width: 0;
   font-size: 0.86rem;
   font-weight: 650;
   border-radius: 8px;
   padding: 0.15rem 0.25rem;
+}
+
+.theme-list li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .theme-row {
