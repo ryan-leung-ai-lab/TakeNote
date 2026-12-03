@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import { attachmentsApi, getErrorMessage } from '@/api/client'
@@ -261,7 +261,6 @@ type MarkdownAction =
   | 'image'
   | 'hr'
   | 'table'
-  | 'latex'
 
 const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'bold', label: 'Bold', title: 'Bold (Ctrl/⌘+B)' },
@@ -277,9 +276,71 @@ const markdownTools: { id: MarkdownAction; label: string; title: string }[] = [
   { id: 'code', label: 'Code block', title: 'Code block (Ctrl/⌘+Shift+E)' },
   { id: 'image', label: 'Image', title: 'Insert image' },
   { id: 'hr', label: 'HR', title: 'Horizontal rule' },
-  { id: 'table', label: 'Table', title: 'Insert table' },
-  { id: 'latex', label: 'LaTeX', title: 'LaTeX $...$ or $$...$$ (multi-line)' },
+  { id: 'table', label: 'Table', title: 'Insert empty table' },
 ]
+
+type LatexSnippetId =
+  | 'inline'
+  | 'block'
+  | 'frac'
+  | 'sqrt'
+  | 'sum'
+  | 'int'
+  | 'alpha'
+  | 'beta'
+  | 'times'
+  | 'cdot'
+  | 'leq'
+  | 'geq'
+  | 'neq'
+  | 'infty'
+  | 'partial'
+  | 'vec'
+  | 'text'
+
+const latexSnippets: { id: LatexSnippetId; label: string; title: string }[] = [
+  { id: 'inline', label: '$…$', title: 'Inline math' },
+  { id: 'block', label: '$$…$$', title: 'Display math' },
+  { id: 'frac', label: '\\frac{}{}', title: 'Fraction' },
+  { id: 'sqrt', label: '\\sqrt{}', title: 'Square root' },
+  { id: 'sum', label: '\\sum_{}^{}', title: 'Summation' },
+  { id: 'int', label: '\\int_{}^{}', title: 'Integral' },
+  { id: 'alpha', label: '\\alpha', title: 'Alpha' },
+  { id: 'beta', label: '\\beta', title: 'Beta' },
+  { id: 'times', label: '\\times', title: 'Times' },
+  { id: 'cdot', label: '\\cdot', title: 'Centered dot' },
+  { id: 'leq', label: '\\leq', title: 'Less or equal' },
+  { id: 'geq', label: '\\geq', title: 'Greater or equal' },
+  { id: 'neq', label: '\\neq', title: 'Not equal' },
+  { id: 'infty', label: '\\infty', title: 'Infinity' },
+  { id: 'partial', label: '\\partial', title: 'Partial' },
+  { id: 'vec', label: '\\vec{}', title: 'Vector' },
+  { id: 'text', label: '\\text{}', title: 'Text in math' },
+]
+
+const latexMenuOpen = ref(false)
+const latexMenuEl = ref<HTMLElement | null>(null)
+
+function toggleLatexMenu() {
+  latexMenuOpen.value = !latexMenuOpen.value
+}
+
+function closeLatexMenu() {
+  latexMenuOpen.value = false
+}
+
+function onDocPointerDown(e: PointerEvent) {
+  const root = latexMenuEl.value
+  if (!root || !latexMenuOpen.value) return
+  if (!root.contains(e.target as Node)) closeLatexMenu()
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocPointerDown)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', onDocPointerDown)
+})
 
 function prefixLines(text: string, prefixForIndex: (i: number) => string) {
   const lines = text.length ? text.split('\n') : ['']
@@ -393,26 +454,13 @@ function applyMarkdown(action: MarkdownAction) {
     case 'table': {
       const needsLead = before.length > 0 && !before.endsWith('\n')
       const needsTrail = after.length > 0 && !after.startsWith('\n')
-      const scaffold =
-        '| Header | Header | Header |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n| Cell | Cell | Cell |'
+      const scaffold = '|  |  |  |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |'
       const lead = needsLead ? '\n\n' : before.length > 0 ? '\n' : ''
       const trail = needsTrail ? '\n' : ''
       insertion = `${lead}${scaffold}${trail}`
-      selectFrom = start + lead.length
-      selectTo = selectFrom + scaffold.length
-      break
-    }
-    case 'latex': {
-      const body = selected || 'formula'
-      if (selected.includes('\n')) {
-        insertion = `$$\n${body}\n$$`
-        selectFrom = start + 3
-        selectTo = selectFrom + body.length
-      } else {
-        insertion = `$${body}$`
-        selectFrom = start + 1
-        selectTo = selectFrom + body.length
-      }
+      // Place caret in the first empty header cell
+      selectFrom = start + lead.length + 2
+      selectTo = selectFrom
       break
     }
   }
@@ -422,6 +470,111 @@ function applyMarkdown(action: MarkdownAction) {
     el.focus()
     el.setSelectionRange(selectFrom, selectTo)
   })
+}
+
+function writeEditorSelection(insertion: string, selectFrom: number, selectTo: number) {
+  const el = editorEl.value
+  if (!el) return
+  const start = el.selectionStart
+  const end = el.selectionEnd
+  const before = form.content.slice(0, start)
+  const after = form.content.slice(end)
+  form.content = `${before}${insertion}${after}`
+  nextTick(() => {
+    el.focus()
+    el.setSelectionRange(selectFrom, selectTo)
+  })
+}
+
+function applyLatexSnippet(id: LatexSnippetId) {
+  closeLatexMenu()
+  const el = editorEl.value
+  if (!el) return
+
+  const start = el.selectionStart
+  const end = el.selectionEnd
+  const selected = form.content.slice(start, end)
+
+  let insertion = ''
+  let selectFrom = start
+  let selectTo = start
+
+  switch (id) {
+    case 'inline': {
+      const body = selected || 'formula'
+      insertion = `$${body}$`
+      selectFrom = start + 1
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'block': {
+      const body = selected || 'formula'
+      insertion = `$$\n${body}\n$$`
+      selectFrom = start + 3
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'frac': {
+      if (selected) {
+        insertion = `\\frac{${selected}}{}`
+        selectFrom = start + insertion.length - 1
+        selectTo = selectFrom
+      } else {
+        insertion = '\\frac{}{}'
+        selectFrom = start + '\\frac{'.length
+        selectTo = selectFrom
+      }
+      break
+    }
+    case 'sqrt':
+    case 'vec':
+    case 'text': {
+      const cmd = id === 'sqrt' ? '\\sqrt' : id === 'vec' ? '\\vec' : '\\text'
+      const body = selected
+      insertion = `${cmd}{${body}}`
+      selectFrom = start + cmd.length + 1
+      selectTo = selectFrom + body.length
+      break
+    }
+    case 'sum': {
+      insertion = selected ? `\\sum_{${selected}}^{}` : '\\sum_{i=1}^{n}'
+      if (selected) {
+        selectFrom = start + insertion.length - 1
+        selectTo = selectFrom
+      } else {
+        selectFrom = start + '\\sum_{'.length
+        selectTo = selectFrom + 'i=1'.length
+      }
+      break
+    }
+    case 'int': {
+      insertion = selected ? `\\int_{${selected}}^{}` : '\\int_{a}^{b}'
+      if (selected) {
+        selectFrom = start + insertion.length - 1
+        selectTo = selectFrom
+      } else {
+        selectFrom = start + '\\int_{'.length
+        selectTo = selectFrom + 'a'.length
+      }
+      break
+    }
+    case 'alpha':
+    case 'beta':
+    case 'times':
+    case 'cdot':
+    case 'leq':
+    case 'geq':
+    case 'neq':
+    case 'infty':
+    case 'partial': {
+      insertion = `\\${id}`
+      selectFrom = start + insertion.length
+      selectTo = selectFrom
+      break
+    }
+  }
+
+  writeEditorSelection(insertion, selectFrom, selectTo)
 }
 
 async function uploadImageFile(file: File) {
@@ -624,6 +777,40 @@ async function downloadPdf() {
               >
                 {{ tool.label }}
               </button>
+              <div ref="latexMenuEl" class="md-latex">
+                <button
+                  class="md-tool md-tool-latex"
+                  type="button"
+                  title="LaTeX snippets"
+                  aria-label="LaTeX snippets"
+                  :aria-expanded="latexMenuOpen"
+                  aria-haspopup="menu"
+                  @mousedown.prevent
+                  @click="toggleLatexMenu"
+                >
+                  LaTeX ▾
+                </button>
+                <div
+                  v-show="latexMenuOpen"
+                  class="md-latex-menu"
+                  role="menu"
+                  aria-label="Common LaTeX snippets"
+                >
+                  <button
+                    v-for="snip in latexSnippets"
+                    :key="snip.id"
+                    class="md-latex-item"
+                    type="button"
+                    role="menuitem"
+                    :title="snip.title"
+                    @mousedown.prevent
+                    @click="applyLatexSnippet(snip.id)"
+                  >
+                    <code class="md-latex-code">{{ snip.label }}</code>
+                    <span class="md-latex-hint">{{ snip.title }}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
           <textarea
@@ -830,6 +1017,71 @@ async function downloadPdf() {
 .md-tool:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.md-latex {
+  position: relative;
+}
+
+.md-tool-latex[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.md-latex-menu {
+  position: absolute;
+  top: calc(100% + 0.28rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.12rem;
+  min-width: 13.5rem;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.md-latex-item {
+  appearance: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.md-latex-item:hover,
+.md-latex-item:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.md-latex-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.md-latex-hint {
+  font-size: 0.68rem;
+  font-weight: 550;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .pane-prefs {
