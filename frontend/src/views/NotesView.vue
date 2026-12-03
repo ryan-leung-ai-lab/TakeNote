@@ -462,17 +462,13 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
               </div>
               <div class="btn-row topic-actions">
                 <button
-                  class="btn btn-ghost icon-btn drag-handle"
+                  class="btn btn-soft icon-btn"
                   type="button"
-                  draggable="true"
-                  aria-label="Drag to reorder"
-                  title="Drag to reorder"
-                  @click="onDragHandlePointer"
-                  @pointerdown="onDragHandlePointer"
-                  @dragstart="onDragStart($event, n)"
-                  @dragend="onDragEnd"
+                  :aria-label="n.isFavorite ? 'Unfavorite' : 'Favorite'"
+                  :title="n.isFavorite ? 'Unfavorite' : 'Favorite'"
+                  @click="onFavoriteClick($event, n.id)"
                 >
-                  <span aria-hidden="true">⠿</span>
+                  <span aria-hidden="true">{{ n.isFavorite ? '★' : '☆' }}</span>
                 </button>
                 <button
                   class="btn btn-soft icon-btn"
@@ -484,15 +480,6 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
                   <span aria-hidden="true">{{ n.isPinned ? '📌' : '📍' }}</span>
                 </button>
                 <button
-                  class="btn btn-soft icon-btn"
-                  type="button"
-                  :aria-label="n.isFavorite ? 'Unfavorite' : 'Favorite'"
-                  :title="n.isFavorite ? 'Unfavorite' : 'Favorite'"
-                  @click="onFavoriteClick($event, n.id)"
-                >
-                  <span aria-hidden="true">{{ n.isFavorite ? '★' : '☆' }}</span>
-                </button>
-                <button
                   class="btn btn-danger icon-btn"
                   type="button"
                   aria-label="Delete"
@@ -500,6 +487,19 @@ async function onDrop(e: DragEvent, target: Note, theme: ThemeGroup) {
                   @click="onDeleteClick($event, n.id)"
                 >
                   <span aria-hidden="true">✕</span>
+                </button>
+                <button
+                  class="btn btn-ghost icon-btn drag-handle"
+                  type="button"
+                  draggable="true"
+                  aria-label="Drag to reorder"
+                  title="Drag to reorder"
+                  @click="onDragHandlePointer"
+                  @pointerdown="onDragHandlePointer"
+                  @dragstart="onDragStart($event, n)"
+                  @dragend="onDragEnd"
+                >
+                  <span aria-hidden="true">⠿</span>
                 </button>
               </div>
             </article>
