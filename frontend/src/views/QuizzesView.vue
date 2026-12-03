@@ -65,7 +65,6 @@ onMounted(async () => {
     <div v-else class="grid">
       <article v-for="q in items" :key="q.id" class="panel quiz-tile">
         <h3>{{ q.title }}</h3>
-        <p class="muted">{{ q.description || 'No description' }}</p>
         <p class="muted small">{{ q.questionCount }} questions</p>
         <RouterLink class="btn" :to="`/quizzes/${q.id}`">Take quiz</RouterLink>
       </article>
