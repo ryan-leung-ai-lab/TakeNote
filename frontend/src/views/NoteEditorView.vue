@@ -107,6 +107,7 @@ const editorTextStyle = computed(() => {
   return {
     fontFamily: family,
     fontSize: `${editorFontSize.value}px`,
+    lineHeight: 1.55,
   }
 })
 
@@ -574,6 +575,7 @@ async function downloadPdf() {
           <div
             ref="previewEl"
             class="markdown-body preview-scroll"
+            :style="editorTextStyle"
             @scroll="onPreviewScroll"
             v-html="previewHtml"
           />
@@ -781,6 +783,24 @@ async function downloadPdf() {
 
 .preview-scroll {
   overflow: auto;
+}
+
+.preview-scroll :deep(p),
+.preview-scroll :deep(li),
+.preview-scroll :deep(h1),
+.preview-scroll :deep(h2),
+.preview-scroll :deep(h3),
+.preview-scroll :deep(h4),
+.preview-scroll :deep(blockquote),
+.preview-scroll :deep(td),
+.preview-scroll :deep(th) {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.preview-scroll :deep(code),
+.preview-scroll :deep(pre) {
+  font-family: var(--font-mono);
 }
 
 .preview-scroll :deep(img) {
