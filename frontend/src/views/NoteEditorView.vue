@@ -670,7 +670,7 @@ async function downloadPdf() {
 .meta {
   margin-bottom: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) auto;
   gap: 0.65rem 0.75rem;
   align-items: end;
 }
@@ -686,6 +686,7 @@ async function downloadPdf() {
 
 .meta .field-favorite {
   align-self: end;
+  width: max-content;
 }
 
 .favorite-label {
